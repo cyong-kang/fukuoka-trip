@@ -1,0 +1,6 @@
+# Local secrets and private trip data (NEVER commit)
+.env
+local/
+*fukuoka_data*.json
+*.bak.json
+__pycache__/

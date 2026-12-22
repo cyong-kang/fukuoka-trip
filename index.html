@@ -108,23 +108,27 @@
     </header>
 
     <!-- Sticky Main Tabs -->
-    <nav class="sticky top-0 z-20 bg-[#F7F6F2]/95 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-6 pt-2">
-      <div class="grid grid-cols-4 gap-1 text-center" role="tablist">
-        <button type="button" data-tab="itinerary" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+    <nav class="sticky top-0 z-20 bg-[#F7F6F2]/95 backdrop-blur-md border-b border-stone-200/80 px-2 sm:px-6 pt-1.5">
+      <div class="grid grid-cols-5 gap-0.5 sm:gap-1 text-center" role="tablist">
+        <button type="button" data-tab="itinerary" class="main-tab flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 transition">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
           <span>일정표</span>
         </button>
-        <button type="button" data-tab="restaurants" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+        <button type="button" data-tab="restaurants" class="main-tab flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 transition">
           <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
           <span>맛집</span>
         </button>
-        <button type="button" data-tab="checklist" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
-          <i data-lucide="check-square" class="w-4 h-4"></i>
-          <span>체크리스트</span>
+        <button type="button" data-tab="phrases" class="main-tab flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="languages" class="w-4 h-4"></i>
+          <span>필수회화</span>
         </button>
-        <button type="button" data-tab="guide" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+        <button type="button" data-tab="checklist" class="main-tab flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>체크</span>
+        </button>
+        <button type="button" data-tab="guide" class="main-tab flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 sm:py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 transition">
           <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span>가이드·주의</span>
+          <span>가이드</span>
         </button>
       </div>
     </nav>
@@ -148,10 +152,20 @@
 
   <script>
     (function () {
-      // Optional: You can paste your firebaseConfig object here later so wife's phone skips config entry.
-      // Passwords are NEVER stored here; only Firebase project identifiers.
-      const DEFAULT_FIREBASE_CONFIG = null;
+      // Firebase public project identifiers so family phones skip manual config entry.
+      // Passwords and trip data are NEVER stored here; protected by Firebase Auth + Firestore rules.
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyC0Y03g34gT9W4NpWokfvMY24jS2iYnp2w',
+        authDomain: 'trip-manager-d3379.firebaseapp.com',
+        projectId: 'trip-manager-d3379'
+      };
       const DEFAULT_ROOM_ID = 'family-trip-main';
+
+      const DEFAULT_PHRASES = [
+        { id: 'ph-1', priority: true, category: '식당 핵심', ko: '와사비 따로 주세요', jp: 'わさびは別添えでお願いします。', pron: '와사비와 베츠조에데 오네가이시마스', note: '완전히 빼달라고 할 때: わさび抜きでお願いします (와사비 누키데 오네가이시마스)' },
+        { id: 'ph-2', priority: true, category: '식당 핵심', ko: '집게와 가위를 주세요', jp: 'トングとキッチンバサミを貸していただけますか？', pron: '톤구토 킷친바사미오 카시테 이타다케마스카?', note: '고기·면류·돈카츠 아이 먹기 좋게 자를 때 요청' },
+        { id: 'ph-3', priority: true, category: '식당 핵심', ko: '앞접시 주세요', jp: '取り皿をいただけますか？', pron: '토리자라오 이타다케마스카?', note: '개수: 1개 ひとつ(히토츠) · 2개 ふたつ(후타츠) · 3개 みっつ(밋츠)' }
+      ];
 
       const STORAGE_KEY = 'private_family_trip_data_v2';
       const SYNC_CFG_KEY = 'private_family_trip_fbcfg_v2';
@@ -179,10 +193,12 @@
             hotelCheckNote: '',
             hotelWarningBadge: '',
             travelMapUrl: '',
-            foodMapUrl: ''
+            foodMapUrl: '',
+            itineraryMapUrl: ''
           },
           days: [],
           restaurants: [],
+          phrases: [],
           checklist: [],
           guides: []
         };
@@ -356,6 +372,7 @@
           meta: mergePlainObject(b.meta, l.meta, r.meta),
           days: mergeById(b.days, l.days, r.days, mergeDay),
           restaurants: mergeById(b.restaurants, l.restaurants, r.restaurants),
+          phrases: mergeById(b.phrases, l.phrases, r.phrases),
           checklist: mergeById(b.checklist, l.checklist, r.checklist),
           guides: !stableEqual(l.guides, b.guides) ? cloneData(l.guides || []) : cloneData(r.guides || [])
         };
@@ -515,6 +532,7 @@
           meta: parsed.meta || getEmptyData().meta,
           days: parsed.days || [],
           restaurants: parsed.restaurants || [],
+          phrases: parsed.phrases || [],
           checklist: parsed.checklist || [],
           guides: parsed.guides || []
         };
@@ -583,6 +601,7 @@
                 (displayAddr ? '<button type="button" id="btnCopyHotel" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i>주소 복사</button>' : '') +
                 (m.travelMapUrl ? '<a href="' + esc(m.travelMapUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1E3A5F] transition"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>여행지 지도</a>' : '') +
                 (m.foodMapUrl ? '<a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#2D7A5B] transition"><i data-lucide="utensils" class="w-3.5 h-3.5"></i>맛집 지도</a>' : '') +
+                (m.itineraryMapUrl ? '<a href="' + esc(m.itineraryMapUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 transition"><i data-lucide="route" class="w-3.5 h-3.5"></i>일정 지도</a>' : '') +
               '</div>' +
             '</div>';
           const taxiBtn = document.getElementById('btnTaxiHotel');
@@ -650,6 +669,8 @@
           container.innerHTML = buildItineraryHTML();
         } else if (state.activeTab === 'restaurants') {
           container.innerHTML = buildRestaurantsHTML();
+        } else if (state.activeTab === 'phrases') {
+          container.innerHTML = buildPhrasesHTML();
         } else if (state.activeTab === 'checklist') {
           container.innerHTML = buildChecklistHTML();
         } else {
@@ -728,11 +749,12 @@
                       '<h3 class="text-base font-bold text-slate-900 leading-snug">' + esc(item.name) + '</h3>' +
                       (item.taxi ? '<p class="text-xs text-slate-500 mt-1 flex items-center gap-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5 text-slate-400"></i>' + esc(item.taxi) + '</p>' : '') +
                       '<p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">' + esc(item.summary) + '</p>' +
+                      (item.backup && item.backup.name ? '<div class="mt-2.5 flex items-center gap-1.5 text-[11px] bg-amber-50/90 text-amber-950 border border-amber-200/80 rounded-xl px-2.5 py-1.5"><span class="font-bold text-[#C2542D] shrink-0">예비 후보</span><span class="truncate font-medium">' + esc(item.backup.name) + '</span></div>' : '') +
                       (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5 mt-2.5">' + item.kidTags.slice(0, 4).map(function (t) { return '<span class="text-[11px] bg-stone-100 text-slate-600 px-2 py-0.5 rounded-md">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
                     '</div>' +
                     '<div class="shrink-0 flex flex-col items-end justify-between self-stretch">' +
                       '<span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></span>' +
-                      '<span class="text-[10px] text-slate-400 mt-3">팁 ' + (item.tips ? item.tips.length : 0) + '개</span>' +
+                      '<span class="text-[10px] text-slate-400 mt-3 text-right">' + (item.recommendedMenus && item.recommendedMenus.length ? '메뉴 ' + item.recommendedMenus.length + ' · ' : '') + '팁 ' + (item.tips ? item.tips.length : 0) + '</span>' +
                     '</div>' +
                   '</div></article>';
               }).join('');
@@ -795,6 +817,54 @@
           '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">' + areaPills + '</div>' +
           '<div id="restaurantGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + buildRestaurantCardsHTML() + '</div>' +
           (m.foodMapUrl ? '<div class="mt-4 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3"><div class="text-xs text-emerald-900"><strong>구글 지도 저장 리스트</strong><br/>저장해 둔 맛집 리스트를 지도에서 바로 열 수 있어요.</div><a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold bg-[#2D7A5B] text-white px-3 py-2 rounded-xl">지도 열기 <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div>' : '')
+        );
+      }
+
+      function getPhrasesList() {
+        const list = state.data.phrases;
+        return Array.isArray(list) && list.length ? list : DEFAULT_PHRASES;
+      }
+
+      function buildPhraseCardHTML(p, isPriority) {
+        return '<button type="button" data-open-phrase="' + esc(p.id) + '" class="w-full text-left rounded-2xl p-4 border transition hover:shadow-md ' +
+          (isPriority ? 'bg-white border-[#D96B43]/50 ring-1 ring-[#D96B43]/15' : 'bg-white border-stone-200/90 hover:border-[#1E3A5F]/40') + '">' +
+          '<div class="flex items-start justify-between gap-3">' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center gap-1.5 flex-wrap mb-1">' +
+                (isPriority ? '<span class="text-[10px] font-bold bg-[#D96B43] text-white px-2 py-0.5 rounded-full">필수</span>' : '') +
+                (p.category ? '<span class="text-[11px] font-semibold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">' + esc(p.category) + '</span>' : '') +
+              '</div>' +
+              '<h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">' + esc(p.ko) + '</h3>' +
+              '<p lang="ja" class="text-sm font-semibold text-[#1E3A5F] mt-1 leading-snug">' + esc(p.jp) + '</p>' +
+              (p.pron ? '<p class="text-xs text-slate-500 mt-1">' + esc(p.pron) + '</p>' : '') +
+            '</div>' +
+            '<span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold bg-stone-100 text-slate-700 px-2.5 py-1.5 rounded-xl mt-0.5"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>보여주기</span>' +
+          '</div></button>';
+      }
+
+      function buildPhrasesHTML() {
+        const all = getPhrasesList();
+        const priorityList = all.filter(function (p) { return p.priority; });
+        const otherList = all.filter(function (p) { return !p.priority; });
+
+        return (
+          '<div class="bg-white rounded-2xl p-4 border border-stone-200/90 mb-4 flex items-center justify-between gap-3">' +
+            '<div>' +
+              '<h2 class="text-sm sm:text-base font-bold text-slate-900">현장 필수 일본어 회화</h2>' +
+              '<p class="text-xs text-slate-500 mt-0.5">카드를 누르면 직원·기사님께 바로 보여줄 큰 일본어 화면이 열립니다.</p>' +
+            '</div>' +
+            '<button type="button" id="btnAddPhrase" class="inline-flex items-center gap-1 text-xs font-semibold bg-[#1E3A5F] hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition shrink-0"><i data-lucide="plus" class="w-3.5 h-3.5"></i>회화 추가</button>' +
+          '</div>' +
+          (priorityList.length
+            ? '<div class="mb-5"><h3 class="text-xs font-bold text-[#C2542D] mb-2 flex items-center gap-1.5"><i data-lucide="star" class="w-3.5 h-3.5"></i>가장 자주 쓰는 핵심 요청</h3><div class="space-y-2.5">' +
+              priorityList.map(function (p) { return buildPhraseCardHTML(p, true); }).join('') +
+              '</div></div>'
+            : '') +
+          (otherList.length
+            ? '<div><h3 class="text-xs font-bold text-slate-600 mb-2 flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>상황별 실전 회화</h3><div class="space-y-2.5">' +
+              otherList.map(function (p) { return buildPhraseCardHTML(p, false); }).join('') +
+              '</div></div>'
+            : '')
         );
       }
 
@@ -967,21 +1037,119 @@
         openModal(modal);
       }
 
+      function openPhraseModal(phraseId, startEdit) {
+        const isNew = !phraseId;
+        const list = getPhrasesList();
+        const phrase = isNew
+          ? { id: 'ph-' + Date.now(), priority: false, category: '식당', ko: '', jp: '', pron: '', note: '' }
+          : list.find(function (p) { return p.id === phraseId; });
+        if (!phrase) return;
+
+        const modal = document.getElementById('detailModal');
+        const box = document.getElementById('detailModalBox');
+
+        function renderView() {
+          box.innerHTML =
+            '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100">' +
+              '<div class="flex items-center gap-2">' +
+                (phrase.priority ? '<span class="text-[11px] font-bold bg-[#D96B43] text-white px-2.5 py-0.5 rounded-full">필수</span>' : '') +
+                '<span class="text-xs font-semibold text-[#1E3A5F] bg-blue-50 px-2.5 py-1 rounded-full">' + esc(phrase.category || '회화') + '</span>' +
+              '</div>' +
+              '<button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+            '</div>' +
+            '<div class="p-5 sm:p-6 overflow-y-auto space-y-4">' +
+              '<p class="text-sm sm:text-base font-bold text-slate-700">' + esc(phrase.ko) + '</p>' +
+              '<div lang="ja" class="bg-[#F7F6F2] border-2 border-[#1E3A5F]/25 rounded-2xl p-5 sm:p-6 space-y-3">' +
+                '<div class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#1E3A5F] text-white px-2.5 py-0.5 rounded-full">店員さん・運転手さんへ</div>' +
+                '<p class="text-2xl sm:text-3xl font-extrabold text-slate-950 leading-relaxed break-words select-all bg-white rounded-xl p-4 sm:p-5 border border-stone-200 shadow-sm">' + esc(phrase.jp) + '</p>' +
+              '</div>' +
+              (phrase.pron ? '<div class="bg-blue-50/70 border border-blue-100 rounded-xl px-4 py-3"><span class="text-[11px] font-bold text-[#1E3A5F] block mb-0.5">발음</span><p class="text-sm font-semibold text-slate-800">' + esc(phrase.pron) + '</p></div>' : '') +
+              (phrase.note ? '<div class="text-xs sm:text-sm text-slate-600 bg-stone-50 border border-stone-200/80 rounded-xl px-4 py-3 leading-relaxed"><span class="font-bold text-slate-700 block mb-0.5">활용 팁</span>' + esc(phrase.note) + '</div>' : '') +
+            '</div>' +
+            '<div class="px-5 py-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">' +
+              '<button type="button" id="btnCopyPhraseJp" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1E3A5F] bg-white border border-stone-200 px-3.5 py-2.5 rounded-xl"><i data-lucide="copy" class="w-4 h-4"></i>일본어 복사</button>' +
+              '<div class="flex items-center gap-2"><button type="button" id="btnDelPhrase" class="text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">삭제</button><button type="button" id="btnEditPhrase" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white px-4 py-2.5 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i>수정</button></div>' +
+            '</div>';
+          refreshIcons();
+          document.getElementById('btnCloseDetail').addEventListener('click', function () { closeModal(modal); });
+          document.getElementById('btnEditPhrase').addEventListener('click', renderEdit);
+          document.getElementById('btnCopyPhraseJp').addEventListener('click', function () {
+            copyText(phrase.jp, '일본어 문장을 복사했습니다.');
+          });
+          const delBtn = document.getElementById('btnDelPhrase');
+          let confirmDel = false;
+          delBtn.addEventListener('click', function () {
+            if (!confirmDel) { confirmDel = true; delBtn.textContent = '정말 삭제?'; delBtn.classList.add('bg-red-600', 'text-white'); delBtn.classList.remove('text-red-600'); return; }
+            state.data.phrases = getPhrasesList().filter(function (x) { return x.id !== phrase.id; });
+            saveData(false); closeModal(modal); renderMain(); showToast('회화를 삭제했습니다.');
+          });
+        }
+
+        function renderEdit() {
+          box.innerHTML =
+            '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100"><h2 class="text-base font-bold text-slate-900">' + (isNew ? '새 회화 추가' : '회화 수정') + '</h2><button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button></div>' +
+            '<form id="phraseEditForm" class="p-5 overflow-y-auto space-y-3">' +
+              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">분류</label><input name="category" type="text" value="' + esc(phrase.category || '식당') + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><label class="flex items-center gap-2 mt-5 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl cursor-pointer"><input name="priority" type="checkbox"' + (phrase.priority ? ' checked' : '') + ' /><span class="text-xs font-semibold text-slate-700">상단 필수 고정</span></label></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">한국어 뜻 *</label><input name="ko" type="text" required value="' + esc(phrase.ko) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">일본어 문장 *</label><textarea name="jp" lang="ja" rows="2" required class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(phrase.jp) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">한글 발음</label><input name="pron" type="text" value="' + esc(phrase.pron || '') + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">활용 팁 (선택)</label><textarea name="note" rows="2" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(phrase.note || '') + '</textarea></div>' +
+              '<div class="flex items-center justify-end gap-2 pt-2"><button type="button" id="btnCancelPhrase" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장하기</button></div>' +
+            '</form>';
+          refreshIcons();
+          document.getElementById('btnCloseDetail').addEventListener('click', function () { closeModal(modal); });
+          document.getElementById('btnCancelPhrase').addEventListener('click', function () { if (isNew) closeModal(modal); else renderView(); });
+          document.getElementById('phraseEditForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!Array.isArray(state.data.phrases) || !state.data.phrases.length) {
+              state.data.phrases = cloneData(getPhrasesList());
+            }
+            let target = isNew ? phrase : state.data.phrases.find(function (x) { return x.id === phrase.id; });
+            const shouldPush = isNew || !target;
+            if (!target) target = cloneData(phrase);
+            const fd = new FormData(e.target);
+            target.category = String(fd.get('category') || '').trim() || '회화';
+            target.priority = fd.get('priority') === 'on';
+            target.ko = String(fd.get('ko') || '').trim();
+            target.jp = String(fd.get('jp') || '').trim();
+            target.pron = String(fd.get('pron') || '').trim();
+            target.note = String(fd.get('note') || '').trim();
+            if (shouldPush) state.data.phrases.push(target);
+            saveData(false); renderMain(); showToast('회화를 저장했습니다.'); closeModal(modal);
+          });
+        }
+
+        if (isNew || startEdit) renderEdit(); else renderView();
+        openModal(modal);
+      }
+
       function openPlaceModal(dayId, itemId, startEdit) {
         const day = state.data.days.find(function (d) { return d.id === dayId; });
         if (!day) return;
         const isNew = !itemId;
         const item = isNew
-          ? { id: 'p-' + Date.now(), time: '오후', category: 'sight', name: '', taxi: '', status: '', summary: '', tips: [], kidTags: [], mapUrl: '', updatedBy: state.currentUser, updatedAt: nowLabel() }
+          ? { id: 'p-' + Date.now(), time: '오후', category: 'sight', name: '', taxi: '', status: '', summary: '', recommendedMenus: [], tips: [], backup: null, kidTags: [], mapUrl: '', updatedBy: state.currentUser, updatedAt: nowLabel() }
           : (day.items || []).find(function (i) { return i.id === itemId; });
         if (!item) return;
 
         const modal = document.getElementById('detailModal');
         const box = document.getElementById('detailModalBox');
 
+        function formatMenuLine(line) {
+          const idx = line.indexOf(' — ');
+          if (idx !== -1) {
+            return '<strong class="text-slate-900">' + esc(line.slice(0, idx)) + '</strong><span class="text-slate-600"> — ' + esc(line.slice(idx + 3)) + '</span>';
+          }
+          return '<span class="text-slate-800">' + esc(line) + '</span>';
+        }
+
         function renderView() {
           const meta = CATEGORY_META[item.category] || CATEGORY_META.sight;
           const mapHref = item.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.name));
+          const menus = Array.isArray(item.recommendedMenus) ? item.recommendedMenus : [];
+          const bk = item.backup && item.backup.name ? item.backup : null;
+          const bkMapHref = bk ? (bk.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(bk.name))) : '';
+
           box.innerHTML =
             '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100">' +
               '<div class="flex items-center gap-2"><span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ' + meta.bg + ' ' + meta.text + ' ' + meta.border + '"><i data-lucide="' + meta.icon + '" class="w-3.5 h-3.5"></i>' + esc(meta.label) + '</span><span class="text-xs font-semibold text-slate-500">Day ' + day.dayNum + ' · ' + esc(item.time) + '</span></div>' +
@@ -990,9 +1158,25 @@
             '<div class="p-5 overflow-y-auto space-y-4">' +
               '<div><div class="flex items-center gap-2 flex-wrap mb-1"><h2 class="text-lg font-bold text-slate-900">' + esc(item.name) + '</h2>' + (item.status ? '<span class="text-xs font-semibold bg-orange-50 text-[#C2542D] px-2.5 py-0.5 rounded-full border border-orange-200">' + esc(item.status) + '</span>' : '') + '</div>' + (item.taxi ? '<p class="text-xs text-slate-500 flex items-center gap-1 mt-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>' + esc(item.taxi) + '</p>' : '') + '</div>' +
               '<div class="bg-[#F7F6F2] rounded-2xl p-4"><h3 class="text-xs font-bold text-slate-500 mb-1.5">장소 설명</h3><p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">' + esc(item.summary || '설명이 없습니다.') + '</p></div>' +
-              '<div><h3 class="text-xs font-bold text-[#1E3A5F] mb-2 flex items-center gap-1.5"><i data-lucide="lightbulb" class="w-4 h-4 text-[#D96B43]"></i>현장 팁 & 주의사항</h3>' +
+              (menus.length
+                ? '<div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-4"><h3 class="text-xs font-bold text-[#C2542D] mb-2 flex items-center gap-1.5"><i data-lucide="utensils" class="w-4 h-4"></i>주력 · 추천 메뉴</h3><ul class="space-y-2">' +
+                  menus.map(function (m) { return '<li class="text-sm bg-white/90 border border-orange-100 rounded-xl px-3.5 py-2.5 leading-relaxed">' + formatMenuLine(m) + '</li>'; }).join('') +
+                  '</ul></div>'
+                : '') +
+              '<div><h3 class="text-xs font-bold text-[#1E3A5F] mb-2 flex items-center gap-1.5"><i data-lucide="lightbulb" class="w-4 h-4 text-[#D96B43]"></i>꼭 알아야 할 것 & 실전 팁</h3>' +
                 (item.tips && item.tips.length ? '<ul class="space-y-2">' + item.tips.map(function (t) { return '<li class="text-sm text-slate-700 bg-white border border-stone-200/80 rounded-xl px-3.5 py-2.5 flex items-start gap-2"><span class="text-[#D96B43] font-bold">•</span><span class="leading-relaxed">' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '<p class="text-xs text-slate-400">등록된 팁이 없습니다.</p>') +
               '</div>' +
+              (bk
+                ? '<div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-4 space-y-2">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                      '<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#D96B43] text-white px-2.5 py-0.5 rounded-full">예비 후보 식당</span>' +
+                      '<a href="' + esc(bkMapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-white border border-amber-200 px-2.5 py-1 rounded-lg hover:bg-amber-50"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>후보 지도</a>' +
+                    '</div>' +
+                    '<h4 class="text-sm sm:text-base font-bold text-slate-900">' + esc(bk.name) + '</h4>' +
+                    (bk.info ? '<p class="text-xs text-slate-700 leading-relaxed">' + esc(bk.info) + '</p>' : '') +
+                    (bk.menu ? '<p class="text-xs sm:text-sm text-slate-800 bg-white/80 border border-amber-100 rounded-xl px-3 py-2 leading-relaxed"><strong class="text-[#C2542D]">추천·팁:</strong> ' + esc(bk.menu) + '</p>' : '') +
+                  '</div>'
+                : '') +
               (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5">' + item.kidTags.map(function (t) { return '<span class="text-xs font-medium bg-blue-50 text-[#1E3A5F] px-2.5 py-1 rounded-lg">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
               '<div class="text-[11px] text-slate-400 pt-2 border-t border-stone-100">최근 수정: ' + esc(item.updatedBy || '-') + ' (' + esc(item.updatedAt || '-') + ')</div>' +
             '</div>' +
@@ -1014,6 +1198,7 @@
         }
 
         function renderEdit() {
+          const bk = item.backup || {};
           box.innerHTML =
             '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100"><h2 class="text-base font-bold text-slate-900">' + (isNew ? 'Day ' + day.dayNum + ' 새 일정 추가' : '일정 및 팁 수정') + ' <span class="text-xs font-medium text-[#D96B43]">(' + esc(state.currentUser) + ')</span></h2><button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button></div>' +
             '<form id="placeEditForm" class="p-5 overflow-y-auto space-y-3">' +
@@ -1021,7 +1206,15 @@
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">장소명 *</label><input name="name" type="text" required value="' + esc(item.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
               '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">이동·택시 정보</label><input name="taxi" type="text" value="' + esc(item.taxi) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">상태·강조 배지</label><input name="status" type="text" value="' + esc(item.status) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">상세 설명</label><textarea name="summary" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(item.summary) + '</textarea></div>' +
-              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">현장 팁 & 주의사항 (한 줄에 하나씩)</label><textarea name="tips" rows="4" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc((item.tips || []).join('\n')) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">주력 · 추천 메뉴 (한 줄에 하나씩, 선택)</label><textarea name="recommendedMenus" rows="3" placeholder="예: 메뉴명 — 설명" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc((item.recommendedMenus || []).join('\n')) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">꼭 알아야 할 것 & 실전 팁 (한 줄에 하나씩)</label><textarea name="tips" rows="4" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc((item.tips || []).join('\n')) + '</textarea></div>' +
+              '<div class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3 space-y-2">' +
+                '<p class="text-xs font-bold text-[#C2542D]">예비(후보) 식당 (선택)</p>' +
+                '<input name="backupName" type="text" value="' + esc(bk.name || '') + '" placeholder="예비 식당명" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+                '<input name="backupInfo" type="text" value="' + esc(bk.info || '') + '" placeholder="위치 · 영업시간 · 유아편의" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+                '<input name="backupMenu" type="text" value="' + esc(bk.menu || '') + '" placeholder="추천 메뉴 · 참고 팁" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+                '<input name="backupMapUrl" type="url" value="' + esc(bk.mapUrl || '') + '" placeholder="예비 식당 구글 지도 링크 (선택)" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+              '</div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표로 구분)</label><input name="kidTags" type="text" value="' + esc((item.kidTags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">구글 지도 링크 (선택)</label><input name="mapUrl" type="url" value="' + esc(item.mapUrl) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
               '<div class="flex items-center justify-end gap-2 pt-2"><button type="button" id="btnCancelEditPlace" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장하기</button></div>' +
@@ -1044,7 +1237,15 @@
             target.taxi = String(fd.get('taxi') || '').trim();
             target.status = String(fd.get('status') || '').trim();
             target.summary = String(fd.get('summary') || '').trim();
+            target.recommendedMenus = String(fd.get('recommendedMenus') || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
             target.tips = String(fd.get('tips') || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+            const bkName = String(fd.get('backupName') || '').trim();
+            target.backup = bkName ? {
+              name: bkName,
+              info: String(fd.get('backupInfo') || '').trim(),
+              menu: String(fd.get('backupMenu') || '').trim(),
+              mapUrl: String(fd.get('backupMapUrl') || '').trim()
+            } : null;
             target.kidTags = String(fd.get('kidTags') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             target.mapUrl = String(fd.get('mapUrl') || '').trim();
             target.updatedBy = state.currentUser;
@@ -1376,6 +1577,9 @@
         const restCard = e.target.closest('[data-open-rest]');
         if (restCard) { openRestaurantModal(restCard.getAttribute('data-open-rest')); return; }
         if (e.target.closest('#btnAddRestaurant')) { openRestaurantModal(null); return; }
+        const phraseCard = e.target.closest('[data-open-phrase]');
+        if (phraseCard) { openPhraseModal(phraseCard.getAttribute('data-open-phrase'), false); return; }
+        if (e.target.closest('#btnAddPhrase')) { openPhraseModal(null, true); return; }
         const toggleCheck = e.target.closest('[data-toggle-check]');
         if (toggleCheck) {
           const found = state.data.checklist.find(function (c) { return c.id === toggleCheck.getAttribute('data-toggle-check'); });
