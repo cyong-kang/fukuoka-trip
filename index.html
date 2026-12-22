@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1E3A5F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="가족 여행 플래너" />
+  <title>우리 가족 여행 플래너</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #F7F6F2;
+      --ink-main: #1C2430;
+      --brand-navy: #1E3A5F;
+      --brand-coral: #D96B43;
+      --brand-sage: #2D7A5B;
+    }
+    body {
+      background-color: var(--bg-page);
+      color: var(--ink-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .hero-bg {
+      background: radial-gradient(circle at 82% 24%, rgba(217, 107, 67, 0.34), transparent 46%),
+                  radial-gradient(circle at 18% 85%, rgba(56, 189, 248, 0.22), transparent 50%),
+                  linear-gradient(135deg, #13294B 0%, #1E3A5F 55%, #274C77 100%);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.54);
+      backdrop-filter: blur(4px);
+    }
+    .sheet-enter {
+      animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 sm:pb-12">
+  <!-- Family Private Login Lock Overlay -->
+  <div id="authOverlay" class="fixed inset-0 z-50 hidden items-center justify-center hero-bg p-5">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 sheet-enter">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#1E3A5F] flex items-center justify-center mx-auto mb-2">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-lg font-bold text-slate-900">우리 가족 전용 여행 앱</h2>
+        <p id="authSubtitle" class="text-xs text-slate-500 leading-relaxed">미리 등록된 가족 이메일과 비밀번호로 로그인하면<br/>비공개 여행 일정이 열립니다.</p>
+      </div>
+      <form id="authLoginForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">가족 이메일</label>
+          <input id="authEmailInput" type="email" required autocomplete="username" placeholder="예: family@naver.com" class="w-full px-3.5 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
+          <input id="authPassInput" type="password" required autocomplete="current-password" placeholder="비밀번호 입력" class="w-full px-3.5 py-2.5 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]" />
+        </div>
+        <p id="authErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
+        <button type="submit" id="btnAuthSubmit" class="w-full py-3 bg-[#1E3A5F] hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition">로그인하고 일정 열기</button>
+      </form>
+      <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-slate-400">
+        <span>비밀번호는 Firebase 서버에만 암호화 저장됩니다</span>
+        <button type="button" id="btnAuthExitPreview" class="hidden text-[#D96B43] font-semibold hover:underline shrink-0 ml-2">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden JSON File Input for 1-Tap Import -->
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <div id="app" class="max-w-3xl mx-auto">
+    <!-- Lightweight Gradient Hero Header (Zero Personal Info Hardcoded) -->
+    <header class="relative overflow-hidden sm:rounded-b-3xl shadow-sm bg-slate-900">
+      <div class="hero-bg relative px-4 pt-4 pb-5 sm:px-6 sm:pt-5 sm:pb-6 text-white">
+        <!-- Top Controls Bar -->
+        <div class="flex items-center justify-between gap-2 mb-5">
+          <div class="inline-flex items-center bg-slate-950/35 backdrop-blur-md border border-white/15 rounded-full p-1 text-xs font-medium text-white">
+            <button type="button" id="btnUserMe" class="px-3 py-1 rounded-full transition-all">나</button>
+            <button type="button" id="btnUserWife" class="px-3 py-1 rounded-full transition-all">와이프</button>
+          </div>
+          <button type="button" id="btnOpenSync" class="inline-flex items-center gap-1.5 bg-slate-950/35 hover:bg-slate-950/55 backdrop-blur-md border border-white/15 text-white text-xs font-medium px-3 py-1.5 rounded-full transition">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncLabel">동기화 설정</span>
+            <i data-lucide="settings-2" class="w-3.5 h-3.5 opacity-80"></i>
+          </button>
+        </div>
+
+        <!-- Dynamic Trip Meta -->
+        <div id="heroMetaArea"></div>
+      </div>
+
+      <!-- Dynamic Hotel & Quick Links Strip -->
+      <div id="hotelStripArea"></div>
+    </header>
+
+    <!-- Sticky Main Tabs -->
+    <nav class="sticky top-0 z-20 bg-[#F7F6F2]/95 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-6 pt-2">
+      <div class="grid grid-cols-4 gap-1 text-center" role="tablist">
+        <button type="button" data-tab="itinerary" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>일정표</span>
+        </button>
+        <button type="button" data-tab="restaurants" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
+          <span>맛집</span>
+        </button>
+        <button type="button" data-tab="checklist" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>체크리스트</span>
+        </button>
+        <button type="button" data-tab="guide" class="main-tab flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>가이드·주의</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Dynamic Content -->
+    <main id="mainContent" class="px-4 sm:px-6 pt-4 pb-8"></main>
+  </div>
+
+  <!-- Place / Restaurant Detail & Edit Modal (Backdrop click disabled) -->
+  <div id="detailModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div id="detailModalBox" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden sheet-enter"></div>
+  </div>
+
+  <!-- Sync & Backup Modal (Backdrop click disabled) -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div id="syncModalBox" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden sheet-enter"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    (function () {
+      // Optional: You can paste your firebaseConfig object here later so wife's phone skips config entry.
+      // Passwords are NEVER stored here; only Firebase project identifiers.
+      const DEFAULT_FIREBASE_CONFIG = null;
+      const DEFAULT_ROOM_ID = 'family-trip-main';
+
+      const STORAGE_KEY = 'private_family_trip_data_v2';
+      const SYNC_CFG_KEY = 'private_family_trip_fbcfg_v2';
+
+      const CATEGORY_META = {
+        sight: { label: '관광', bg: 'bg-blue-50', text: 'text-[#1E3A5F]', border: 'border-blue-100', icon: 'camera' },
+        food: { label: '식사', bg: 'bg-orange-50', text: 'text-[#C2542D]', border: 'border-orange-100', icon: 'utensils' },
+        shop: { label: '쇼핑', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-100', icon: 'shopping-bag' },
+        onsen: { label: '온천', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-100', icon: 'waves' },
+        move: { label: '이동·숙소', bg: 'bg-stone-100', text: 'text-slate-700', border: 'border-stone-200', icon: 'car' }
+      };
+
+      function getEmptyData() {
+        return {
+          meta: {
+            tripTitle: '우리 가족 여행 플래너',
+            dateRange: '',
+            travelers: '',
+            transportNote: '',
+            hotelName: '',
+            hotelAddress: '',
+            hotelPhone: '',
+            hotelCheckNote: '',
+            hotelWarningBadge: '',
+            travelMapUrl: '',
+            foodMapUrl: ''
+          },
+          days: [],
+          restaurants: [],
+          checklist: [],
+          guides: []
+        };
+      }
+
+      function getTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function getDefaultDayId(days) {
+        if (!days || !days.length) return 'all';
+        const todayIso = getTodayIso();
+        const exact = days.find(function (d) { return d.isoDate === todayIso; });
+        return exact ? exact.id : days[0].id;
+      }
+
+      function loadLocalData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.days)) return parsed;
+          }
+        } catch (e) {}
+        return getEmptyData();
+      }
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(SYNC_CFG_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        if (DEFAULT_FIREBASE_CONFIG) {
+          return { cfg: DEFAULT_FIREBASE_CONFIG, roomId: DEFAULT_ROOM_ID, useAuth: true, wifeEmail: '' };
+        }
+        return null;
+      }
+
+      const initialData = loadLocalData();
+      const state = {
+        currentUser: '나',
+        activeTab: 'itinerary',
+        selectedDay: getDefaultDayId(initialData.days),
+        restaurantArea: '전체',
+        restaurantSearch: '',
+        data: initialData,
+        syncConnected: false,
+        authUserEmail: null,
+        fbAuth: null,
+        fbAuthUnsubscribe: null,
+        fbDocRef: null,
+        fbUnsubscribe: null,
+        fbConfig: loadSyncConfig(),
+        authPreviewMode: false,
+        toastTimer: null
+      };
+
+      function saveData(skipCloud) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) {}
+        if (!skipCloud && state.syncConnected && state.fbDocRef && window.__fbSetDoc) {
+          try {
+            window.__fbSetDoc(state.fbDocRef, {
+              payload: JSON.stringify(state.data),
+              updatedBy: state.currentUser,
+              updatedAt: new Date().toISOString()
+            }).catch(function () {
+              showToast('클라우드 저장 중 오류가 발생했습니다 (로컬에는 저장됨)');
+            });
+          } catch (e) {}
+        }
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function nowLabel() {
+        const d = new Date();
+        return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2800);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast(successMsg); }).catch(function () { fallbackCopy(text, successMsg); });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        } catch (e) {
+          showToast('복사에 실패했습니다.');
+        }
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function parseFirebaseConfigInput(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        try { return JSON.parse(text); } catch (e) {}
+        const noComments = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+        const cfgMatch = noComments.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/) || noComments.match(/(\{[\s\S]*?\})/);
+        if (!cfgMatch) return null;
+        let objStr = cfgMatch[1]
+          .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"')
+          .replace(/([{,]\s*)([A-Za-z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/,\s*}/g, '}');
+        try { return JSON.parse(objStr); } catch (e) { return null; }
+      }
+
+      function applyImportedData(parsed) {
+        if (!parsed || !Array.isArray(parsed.days)) {
+          showToast('올바른 여행 일정 JSON 파일이 아닙니다.');
+          return false;
+        }
+        state.data = {
+          meta: parsed.meta || getEmptyData().meta,
+          days: parsed.days || [],
+          restaurants: parsed.restaurants || [],
+          checklist: parsed.checklist || [],
+          guides: parsed.guides || []
+        };
+        state.selectedDay = getDefaultDayId(state.data.days);
+        saveData(false);
+        renderMain();
+        showToast('여행 데이터를 불러왔습니다!' + (state.syncConnected ? ' (실시간 DB에 자동 저장됨)' : ''));
+        return true;
+      }
+
+      function renderHeader() {
+        const btnMe = document.getElementById('btnUserMe');
+        const btnWife = document.getElementById('btnUserWife');
+        if (state.currentUser === '나') {
+          btnMe.className = 'px-3 py-1 rounded-full bg-white text-slate-900 font-semibold transition-all';
+          btnWife.className = 'px-3 py-1 rounded-full text-white/80 hover:text-white transition-all';
+        } else {
+          btnWife.className = 'px-3 py-1 rounded-full bg-white text-slate-900 font-semibold transition-all';
+          btnMe.className = 'px-3 py-1 rounded-full text-white/80 hover:text-white transition-all';
+        }
+
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('syncLabel');
+        if (state.syncConnected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          label.textContent = state.authUserEmail ? '비공개 동기화 중' : '실시간 동기화 중';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          label.textContent = '동기화 설정';
+        }
+
+        const m = state.data.meta || {};
+        document.title = m.tripTitle || '우리 가족 여행 플래너';
+        const badges = [];
+        if (m.dateRange) badges.push('<span class="text-[11px] font-medium bg-white/15 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-white/15">' + esc(m.dateRange) + '</span>');
+        if (m.travelers) badges.push('<span class="text-[11px] font-medium bg-white/15 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-white/15">' + esc(m.travelers) + '</span>');
+        if (m.transportNote) badges.push('<span class="text-[11px] font-medium bg-[#D96B43]/90 px-2.5 py-0.5 rounded-full">' + esc(m.transportNote) + '</span>');
+
+        document.getElementById('heroMetaArea').innerHTML =
+          (badges.length ? '<div class="flex flex-wrap items-center gap-1.5 mb-2">' + badges.join('') + '</div>' : '') +
+          '<h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-snug">' + esc(m.tripTitle || '우리 가족 여행 플래너') + '</h1>' +
+          '<p class="text-xs sm:text-sm text-blue-100/90 mt-1">' +
+            (state.data.days.length ? '장소를 누르면 상세 설명·팁을 보고 바로 수정할 수 있어요' : '비공개 배포용 앱입니다. Firebase 연결 후 JSON 데이터를 불러오세요.') +
+          '</p>';
+
+        const strip = document.getElementById('hotelStripArea');
+        if (m.hotelName) {
+          strip.innerHTML =
+            '<div class="bg-white border-b border-stone-200 px-4 py-3 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">' +
+              '<div class="flex items-start gap-2.5 min-w-0">' +
+                '<div class="w-8 h-8 rounded-xl bg-slate-100 text-[#1E3A5F] flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="bed-double" class="w-4 h-4"></i></div>' +
+                '<div class="min-w-0">' +
+                  '<div class="flex items-center gap-2 flex-wrap">' +
+                    '<span class="text-xs sm:text-sm font-semibold text-slate-800 truncate">' + esc(m.hotelName) + '</span>' +
+                    (m.hotelWarningBadge ? '<span class="text-[11px] font-medium text-[#D96B43] bg-orange-50 px-2 py-0.5 rounded-full">' + esc(m.hotelWarningBadge) + '</span>' : '') +
+                  '</div>' +
+                  '<p class="text-[11px] text-slate-500 truncate mt-0.5">' + esc(m.hotelAddress) + (m.hotelPhone ? ' · ' + esc(m.hotelPhone) : '') + '</p>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0 flex-wrap">' +
+                (m.hotelAddress ? '<button type="button" id="btnCopyHotel" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i>숙소 주소 복사</button>' : '') +
+                (m.travelMapUrl ? '<a href="' + esc(m.travelMapUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1E3A5F] transition"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>여행지 지도</a>' : '') +
+                (m.foodMapUrl ? '<a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#2D7A5B] transition"><i data-lucide="utensils" class="w-3.5 h-3.5"></i>맛집 지도</a>' : '') +
+              '</div>' +
+            '</div>';
+          const copyBtn = document.getElementById('btnCopyHotel');
+          if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+              copyText(m.hotelAddress, '숙소 주소를 복사했습니다.');
+            });
+          }
+        } else {
+          strip.innerHTML = '';
+        }
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.main-tab').forEach(function (btn) {
+          const active = btn.getAttribute('data-tab') === state.activeTab;
+          if (active) {
+            btn.classList.add('border-[#1E3A5F]', 'text-[#1E3A5F]');
+            btn.classList.remove('border-transparent', 'text-slate-500', 'hover:text-slate-800');
+          } else {
+            btn.classList.remove('border-[#1E3A5F]', 'text-[#1E3A5F]');
+            btn.classList.add('border-transparent', 'text-slate-500', 'hover:text-slate-800');
+          }
+        });
+      }
+
+      function buildEmptyOnboardingHTML() {
+        return (
+          '<div class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 text-center space-y-4 shadow-sm">' +
+            '<div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#1E3A5F] flex items-center justify-center mx-auto">' +
+              '<i data-lucide="shield-check" class="w-6 h-6"></i>' +
+            '</div>' +
+            '<div class="space-y-1.5">' +
+              '<h2 class="text-base sm:text-lg font-bold text-slate-900">개인정보가 분리된 비공개 앱입니다</h2>' +
+              '<p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto">이 코드에는 숙소·일정 데이터가 들어 있지 않습니다.<br/>1단계에서 만든 <strong>Firebase를 연결</strong>하고 로그인한 뒤, <strong>fukuoka_data.json</strong> 파일을 한 번만 불러오면 부부 폰에 실시간 공유됩니다.</p>' +
+            '</div>' +
+            '<div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">' +
+              '<button type="button" id="btnEmptyOpenSync" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#1E3A5F] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition">' +
+                '<i data-lucide="cloud" class="w-4 h-4"></i>1. Firebase 연결 · 로그인' +
+              '</button>' +
+              '<button type="button" id="btnEmptyImportFile" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#2D7A5B] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition">' +
+                '<i data-lucide="upload" class="w-4 h-4"></i>2. fukuoka_data.json 불러오기' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderMain() {
+        renderHeader();
+        renderTabs();
+        const container = document.getElementById('mainContent');
+        if (!state.data.days.length && !state.data.restaurants.length && !state.data.checklist.length) {
+          container.innerHTML = buildEmptyOnboardingHTML();
+          refreshIcons();
+          return;
+        }
+        if (state.activeTab === 'itinerary') {
+          container.innerHTML = buildItineraryHTML();
+        } else if (state.activeTab === 'restaurants') {
+          container.innerHTML = buildRestaurantsHTML();
+        } else if (state.activeTab === 'checklist') {
+          container.innerHTML = buildChecklistHTML();
+        } else {
+          container.innerHTML = buildGuideHTML();
+        }
+        refreshIcons();
+      }
+
+      function buildItineraryHTML() {
+        const todayIso = getTodayIso();
+        const dayPills = ['<button type="button" data-day="all" class="day-pill shrink-0 px-3.5 py-2 rounded-2xl text-xs font-semibold border transition ' +
+          (state.selectedDay === 'all' ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm' : 'bg-white text-slate-600 border-stone-200 hover:bg-stone-50') +
+          '">전체 요약</button>'];
+
+        state.data.days.forEach(function (d) {
+          const isSelected = state.selectedDay === d.id;
+          const isToday = d.isoDate === todayIso;
+          dayPills.push(
+            '<button type="button" data-day="' + esc(d.id) + '" class="day-pill shrink-0 px-3.5 py-2 rounded-2xl text-xs font-semibold border transition text-left ' +
+            (isSelected ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm' : (isToday ? 'bg-orange-50/70 text-slate-800 border-[#D96B43]' : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50')) +
+            '">' +
+            '<span class="flex items-center gap-1 text-[10px] ' + (isSelected ? 'text-blue-200' : 'text-slate-400') + '">Day ' + d.dayNum +
+            (isToday ? '<span class="px-1.5 rounded-full text-[9px] font-bold bg-[#D96B43] text-white">오늘</span>' : '') +
+            '</span><span>' + esc(d.shortDate) + '</span></button>'
+          );
+        });
+
+        let bodyHTML = '';
+        if (state.selectedDay === 'all') {
+          bodyHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">' +
+            state.data.days.map(function (d) {
+              const s = d.summary || {};
+              return '<button type="button" data-jump-day="' + esc(d.id) + '" class="text-left bg-white rounded-2xl p-4 border border-stone-200/90 hover:border-[#1E3A5F]/40 hover:shadow-md transition">' +
+                '<div class="flex items-center justify-between gap-2 mb-2">' +
+                  '<span class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A5F] bg-blue-50 px-2.5 py-1 rounded-full">Day ' + d.dayNum + ' · ' + esc(d.shortDate) + '</span>' +
+                  '<span class="text-xs text-slate-400 flex items-center gap-0.5">' + (d.items || []).length + '개 일정 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>' +
+                '</div>' +
+                '<h3 class="text-sm font-bold text-slate-800 mb-2">' + esc(d.title) + '</h3>' +
+                '<div class="space-y-1 text-xs text-slate-600">' +
+                  (s.sight ? '<p><span class="font-semibold text-slate-700">관광:</span> ' + esc(s.sight) + '</p>' : '') +
+                  (s.shop ? '<p><span class="font-semibold text-slate-700">쇼핑:</span> ' + esc(s.shop) + '</p>' : '') +
+                  (s.note ? '<p class="text-[#C2542D]"><span class="font-semibold">메모:</span> ' + esc(s.note) + '</p>' : '') +
+                '</div></button>';
+            }).join('') + '</div>';
+        } else {
+          const day = state.data.days.find(function (x) { return x.id === state.selectedDay; }) || state.data.days[0];
+          const cardsHTML = !day.items || !day.items.length
+            ? '<div class="bg-white rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-slate-500">아직 등록된 일정이 없습니다.</div>'
+            : day.items.map(function (item) {
+                const meta = CATEGORY_META[item.category] || CATEGORY_META.sight;
+                const isBooked = item.status && item.status.indexOf('완료') !== -1;
+                const isWarn = item.status && (item.status.indexOf('주의') !== -1 || item.status.indexOf('불가') !== -1 || item.status.indexOf('필수') !== -1);
+                const statusClass = isBooked ? 'bg-emerald-50 text-[#2D7A5B] border-emerald-200' : isWarn ? 'bg-orange-50 text-[#C2542D] border-orange-200' : 'bg-stone-100 text-slate-600 border-stone-200';
+                return '<article data-open-place="' + esc(day.id) + ':' + esc(item.id) + '" class="cursor-pointer bg-white rounded-2xl p-4 border border-stone-200/90 hover:border-[#1E3A5F]/40 hover:shadow-md transition">' +
+                  '<div class="flex items-start justify-between gap-3">' +
+                    '<div class="min-w-0 flex-1">' +
+                      '<div class="flex items-center gap-1.5 flex-wrap mb-1.5">' +
+                        '<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ' + meta.bg + ' ' + meta.text + ' ' + meta.border + '"><i data-lucide="' + meta.icon + '" class="w-3 h-3"></i>' + esc(meta.label) + '</span>' +
+                        '<span class="text-xs font-semibold text-slate-500">' + esc(item.time) + '</span>' +
+                        (item.status ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ' + statusClass + '">' + esc(item.status) + '</span>' : '') +
+                      '</div>' +
+                      '<h3 class="text-base font-bold text-slate-900 leading-snug">' + esc(item.name) + '</h3>' +
+                      (item.taxi ? '<p class="text-xs text-slate-500 mt-1 flex items-center gap-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5 text-slate-400"></i>' + esc(item.taxi) + '</p>' : '') +
+                      '<p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">' + esc(item.summary) + '</p>' +
+                      (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5 mt-2.5">' + item.kidTags.slice(0, 4).map(function (t) { return '<span class="text-[11px] bg-stone-100 text-slate-600 px-2 py-0.5 rounded-md">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+                    '</div>' +
+                    '<div class="shrink-0 flex flex-col items-end justify-between self-stretch">' +
+                      '<span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></span>' +
+                      '<span class="text-[10px] text-slate-400 mt-3">팁 ' + (item.tips ? item.tips.length : 0) + '개</span>' +
+                    '</div>' +
+                  '</div></article>';
+              }).join('');
+
+          bodyHTML =
+            '<div class="mt-4 flex items-center justify-between gap-2 bg-white rounded-2xl px-4 py-3 border border-stone-200/90">' +
+              '<div>' +
+                '<p class="text-[11px] font-semibold text-[#D96B43] flex items-center gap-1.5">Day ' + day.dayNum + ' · ' + esc(day.fullDate) +
+                (day.isoDate === todayIso ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D96B43] text-white">오늘 일정</span>' : '') + '</p>' +
+                '<h2 class="text-sm sm:text-base font-bold text-slate-900">' + esc(day.title) + '</h2>' +
+              '</div>' +
+              '<button type="button" data-add-place="' + esc(day.id) + '" class="inline-flex items-center gap-1 text-xs font-semibold bg-[#1E3A5F] hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition shrink-0"><i data-lucide="plus" class="w-3.5 h-3.5"></i>일정 추가</button>' +
+            '</div>' +
+            '<div class="space-y-3 mt-3">' + cardsHTML + '</div>';
+        }
+        return '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">' + dayPills.join('') + '</div>' + bodyHTML;
+      }
+
+      function buildRestaurantsHTML() {
+        const areaSet = ['전체'];
+        state.data.restaurants.forEach(function (r) { if (r.area && areaSet.indexOf(r.area) === -1) areaSet.push(r.area); });
+        const q = state.restaurantSearch.trim().toLowerCase();
+        const filtered = state.data.restaurants.filter(function (r) {
+          const areaOk = state.restaurantArea === '전체' || r.area === state.restaurantArea;
+          const qOk = !q || r.name.toLowerCase().indexOf(q) !== -1 || (r.menu || '').toLowerCase().indexOf(q) !== -1 || (r.notes || '').toLowerCase().indexOf(q) !== -1 || (r.tags || []).some(function (t) { return t.toLowerCase().indexOf(q) !== -1; });
+          return areaOk && qOk;
+        });
+
+        const areaPills = areaSet.map(function (a) {
+          const active = state.restaurantArea === a;
+          return '<button type="button" data-rest-area="' + esc(a) + '" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ' + (active ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]' : 'bg-white text-slate-600 border-stone-200 hover:bg-stone-50') + '">' + esc(a) + '</button>';
+        }).join('');
+
+        const cards = !filtered.length
+          ? '<div class="bg-white rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-slate-500">조건에 맞는 맛집이 없습니다.</div>'
+          : filtered.map(function (r) {
+              return '<article data-open-rest="' + esc(r.id) + '" class="cursor-pointer bg-white rounded-2xl p-4 border border-stone-200/90 hover:border-[#1E3A5F]/40 hover:shadow-md transition">' +
+                '<div class="flex items-start justify-between gap-2"><div class="min-w-0">' +
+                  '<div class="flex items-center gap-1.5 mb-1"><span class="text-[11px] font-semibold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">' + esc(r.area) + '</span><span class="text-xs font-medium text-slate-500">' + esc(r.menu) + '</span></div>' +
+                  '<h3 class="text-sm sm:text-base font-bold text-slate-900">' + esc(r.name) + '</h3>' +
+                  '<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">' + esc(r.notes) + '</p>' +
+                  '<div class="flex flex-wrap gap-1 mt-2">' + (r.tags || []).map(function (t) {
+                    const cls = t.indexOf('현금') !== -1 ? 'bg-orange-50 text-[#C2542D]' : t.indexOf('예약') !== -1 ? 'bg-emerald-50 text-[#2D7A5B]' : 'bg-stone-100 text-slate-600';
+                    return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-md ' + cls + '">' + esc(t) + '</span>';
+                  }).join('') + '</div>' +
+                '</div><span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center shrink-0"><i data-lucide="chevron-right" class="w-4 h-4"></i></span></div></article>';
+            }).join('');
+
+        const m = state.data.meta || {};
+        return (
+          '<div class="flex flex-col sm:flex-row gap-2 mb-3">' +
+            '<div class="relative flex-1"><i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>' +
+              '<input id="restSearchInput" type="text" value="' + esc(state.restaurantSearch) + '" placeholder="식당명, 메뉴, 좌식·개별실 검색" class="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-[#1E3A5F]" />' +
+            '</div>' +
+            '<button type="button" id="btnAddRestaurant" class="inline-flex items-center justify-center gap-1 text-xs font-semibold bg-[#1E3A5F] hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl transition shrink-0"><i data-lucide="plus" class="w-3.5 h-3.5"></i>맛집 추가</button>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">' + areaPills + '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + cards + '</div>' +
+          (m.foodMapUrl ? '<div class="mt-4 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3"><div class="text-xs text-emerald-900"><strong>구글 지도 저장 리스트</strong><br/>저장해 둔 맛집 리스트를 지도에서 바로 열 수 있어요.</div><a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold bg-[#2D7A5B] text-white px-3 py-2 rounded-xl">지도 열기 <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div>' : '')
+        );
+      }
+
+      function buildChecklistHTML() {
+        const total = state.data.checklist.length;
+        const doneCount = state.data.checklist.filter(function (c) { return c.done; }).length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        const itemsHTML = state.data.checklist.map(function (c) {
+          return '<div class="bg-white rounded-2xl p-3.5 border border-stone-200/90 flex items-start gap-3 transition ' + (c.done ? 'opacity-70 bg-stone-50/80' : '') + '">' +
+            '<button type="button" data-toggle-check="' + esc(c.id) + '" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ' + (c.done ? 'bg-[#2D7A5B] border-[#2D7A5B] text-white' : 'border-stone-300 bg-white') + '">' + (c.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : '') + '</button>' +
+            '<div class="flex-1 min-w-0"><p class="text-sm font-bold ' + (c.done ? 'line-through text-slate-400' : 'text-slate-900') + '">' + esc(c.title) + '</p>' + (c.detail ? '<p class="text-xs text-slate-600 mt-0.5 leading-relaxed">' + esc(c.detail) + '</p>' : '') + '</div>' +
+            '<button type="button" data-del-check="' + esc(c.id) + '" class="text-slate-400 hover:text-red-500 p-1 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+          '</div>';
+        }).join('');
+
+        return (
+          '<div class="bg-white rounded-2xl p-4 border border-stone-200/90 mb-4">' +
+            '<div class="flex items-center justify-between text-xs font-semibold mb-2"><span class="text-slate-700">출발 전 예약 및 준비 진행률</span><span class="text-[#1E3A5F]">' + doneCount + ' / ' + total + ' 완료 (' + pct + '%)</span></div>' +
+            '<div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden"><div class="h-full bg-[#2D7A5B] rounded-full transition-all duration-300" style="width:' + pct + '%"></div></div>' +
+          '</div>' +
+          '<div class="space-y-2.5">' + itemsHTML + '</div>' +
+          '<form id="addCheckForm" class="mt-4 bg-white rounded-2xl p-4 border border-stone-200/90 space-y-2.5">' +
+            '<h3 class="text-xs font-bold text-slate-700">새 준비물 / 할 일 추가</h3>' +
+            '<input id="newCheckTitle" type="text" required placeholder="항목 이름" class="w-full px-3 py-2 text-xs sm:text-sm border border-stone-200 rounded-xl" />' +
+            '<input id="newCheckDetail" type="text" placeholder="세부 메모 (선택)" class="w-full px-3 py-2 text-xs sm:text-sm border border-stone-200 rounded-xl" />' +
+            '<button type="submit" class="w-full py-2.5 bg-[#1E3A5F] text-white text-xs sm:text-sm font-semibold rounded-xl">체크리스트에 추가</button>' +
+          '</form>'
+        );
+      }
+
+      function buildGuideHTML() {
+        const m = state.data.meta || {};
+        const guideCards = (state.data.guides || []).map(function (g) {
+          const isTeal = g.accent === 'teal';
+          const borderCls = isTeal ? 'border-teal-200/90' : 'border-orange-200/90';
+          const iconBg = isTeal ? 'bg-teal-50 text-teal-700' : 'bg-orange-50 text-[#D96B43]';
+          const iconName = isTeal ? 'waves' : 'alert-triangle';
+          return '<section class="bg-white rounded-2xl p-5 border ' + borderCls + ' shadow-sm">' +
+            '<div class="flex items-center gap-2 mb-3">' +
+              '<span class="w-8 h-8 rounded-xl ' + iconBg + ' flex items-center justify-center"><i data-lucide="' + iconName + '" class="w-4 h-4"></i></span>' +
+              '<div><h2 class="text-base font-bold text-slate-900">' + esc(g.title) + '</h2>' + (g.badge ? '<p class="text-xs text-slate-500 font-medium">' + esc(g.badge) + '</p>' : '') + '</div>' +
+            '</div>' +
+            (g.highlights && g.highlights.length ? '<div class="grid grid-cols-2 gap-2.5 text-xs mb-3">' + g.highlights.map(function (h) {
+              return '<div class="bg-stone-50 rounded-xl p-3"><span class="text-slate-400 block mb-0.5">' + esc(h.label) + '</span><strong class="text-slate-800">' + esc(h.value) + '</strong>' + (h.sub ? '<span class="block text-[11px] text-slate-500">' + esc(h.sub) + '</span>' : '') + '</div>';
+            }).join('') + '</div>' : '') +
+            '<ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc pl-4 leading-relaxed">' +
+              (g.bullets || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') +
+            '</ul></section>';
+        }).join('');
+
+        const hotelCard = m.hotelName
+          ? '<section class="bg-white rounded-2xl p-5 border border-stone-200/90 shadow-sm">' +
+              '<div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-xl bg-slate-100 text-[#1E3A5F] flex items-center justify-center"><i data-lucide="building-2" class="w-4 h-4"></i></span><h2 class="text-base font-bold text-slate-900">숙소 기본 정보</h2></div>' +
+              '<div class="text-xs sm:text-sm text-slate-700 space-y-1.5">' +
+                '<p><strong>숙소명:</strong> ' + esc(m.hotelName) + '</p>' +
+                (m.hotelAddress ? '<p><strong>주소:</strong> ' + esc(m.hotelAddress) + '</p>' : '') +
+                (m.hotelPhone ? '<p><strong>전화:</strong> ' + esc(m.hotelPhone) + '</p>' : '') +
+                (m.hotelCheckNote ? '<p><strong>안내:</strong> ' + esc(m.hotelCheckNote) + '</p>' : '') +
+              '</div></section>'
+          : '';
+
+        return '<div class="space-y-4">' + guideCards + hotelCard + '</div>';
+      }
+
+      function openModal(el) { el.classList.remove('hidden'); el.classList.add('flex'); document.body.style.overflow = 'hidden'; }
+      function closeModal(el) { el.classList.add('hidden'); el.classList.remove('flex'); document.body.style.overflow = ''; }
+
+      function openPlaceModal(dayId, itemId, startEdit) {
+        const day = state.data.days.find(function (d) { return d.id === dayId; });
+        if (!day) return;
+        const isNew = !itemId;
+        const item = isNew
+          ? { id: 'p-' + Date.now(), time: '오후', category: 'sight', name: '', taxi: '', status: '', summary: '', tips: [], kidTags: [], mapUrl: '', updatedBy: state.currentUser, updatedAt: nowLabel() }
+          : (day.items || []).find(function (i) { return i.id === itemId; });
+        if (!item) return;
+
+        const modal = document.getElementById('detailModal');
+        const box = document.getElementById('detailModalBox');
+
+        function renderView() {
+          const meta = CATEGORY_META[item.category] || CATEGORY_META.sight;
+          const mapHref = item.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.name));
+          box.innerHTML =
+            '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100">' +
+              '<div class="flex items-center gap-2"><span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ' + meta.bg + ' ' + meta.text + ' ' + meta.border + '"><i data-lucide="' + meta.icon + '" class="w-3.5 h-3.5"></i>' + esc(meta.label) + '</span><span class="text-xs font-semibold text-slate-500">Day ' + day.dayNum + ' · ' + esc(item.time) + '</span></div>' +
+              '<button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+            '</div>' +
+            '<div class="p-5 overflow-y-auto space-y-4">' +
+              '<div><div class="flex items-center gap-2 flex-wrap mb-1"><h2 class="text-lg font-bold text-slate-900">' + esc(item.name) + '</h2>' + (item.status ? '<span class="text-xs font-semibold bg-orange-50 text-[#C2542D] px-2.5 py-0.5 rounded-full border border-orange-200">' + esc(item.status) + '</span>' : '') + '</div>' + (item.taxi ? '<p class="text-xs text-slate-500 flex items-center gap-1 mt-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>' + esc(item.taxi) + '</p>' : '') + '</div>' +
+              '<div class="bg-[#F7F6F2] rounded-2xl p-4"><h3 class="text-xs font-bold text-slate-500 mb-1.5">장소 설명</h3><p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">' + esc(item.summary || '설명이 없습니다.') + '</p></div>' +
+              '<div><h3 class="text-xs font-bold text-[#1E3A5F] mb-2 flex items-center gap-1.5"><i data-lucide="lightbulb" class="w-4 h-4 text-[#D96B43]"></i>현장 팁 & 주의사항</h3>' +
+                (item.tips && item.tips.length ? '<ul class="space-y-2">' + item.tips.map(function (t) { return '<li class="text-sm text-slate-700 bg-white border border-stone-200/80 rounded-xl px-3.5 py-2.5 flex items-start gap-2"><span class="text-[#D96B43] font-bold">•</span><span class="leading-relaxed">' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '<p class="text-xs text-slate-400">등록된 팁이 없습니다.</p>') +
+              '</div>' +
+              (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5">' + item.kidTags.map(function (t) { return '<span class="text-xs font-medium bg-blue-50 text-[#1E3A5F] px-2.5 py-1 rounded-lg">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+              '<div class="text-[11px] text-slate-400 pt-2 border-t border-stone-100">최근 수정: ' + esc(item.updatedBy || '-') + ' (' + esc(item.updatedAt || '-') + ')</div>' +
+            '</div>' +
+            '<div class="px-5 py-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">' +
+              '<a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1E3A5F] bg-white border border-stone-200 px-3.5 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-4 h-4"></i>구글 지도</a>' +
+              '<div class="flex items-center gap-2"><button type="button" id="btnAskDeletePlace" class="text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">삭제</button><button type="button" id="btnSwitchEditPlace" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white px-4 py-2.5 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i>수정하기</button></div>' +
+            '</div>';
+          refreshIcons();
+          document.getElementById('btnCloseDetail').addEventListener('click', function () { closeModal(modal); });
+          document.getElementById('btnSwitchEditPlace').addEventListener('click', renderEdit);
+          const delBtn = document.getElementById('btnAskDeletePlace');
+          let confirmDel = false;
+          delBtn.addEventListener('click', function () {
+            if (!confirmDel) { confirmDel = true; delBtn.textContent = '정말 삭제?'; delBtn.classList.add('bg-red-600', 'text-white'); delBtn.classList.remove('text-red-600'); return; }
+            day.items = (day.items || []).filter(function (x) { return x.id !== item.id; });
+            saveData(false); closeModal(modal); renderMain(); showToast('일정을 삭제했습니다.');
+          });
+        }
+
+        function renderEdit() {
+          box.innerHTML =
+            '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100"><h2 class="text-base font-bold text-slate-900">' + (isNew ? 'Day ' + day.dayNum + ' 새 일정 추가' : '일정 및 팁 수정') + ' <span class="text-xs font-medium text-[#D96B43]">(' + esc(state.currentUser) + ')</span></h2><button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button></div>' +
+            '<form id="placeEditForm" class="p-5 overflow-y-auto space-y-3">' +
+              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">시간대</label><input name="time" type="text" value="' + esc(item.time) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">분류</label><select name="category" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl bg-white">' + Object.keys(CATEGORY_META).map(function (k) { return '<option value="' + k + '"' + (item.category === k ? ' selected' : '') + '>' + CATEGORY_META[k].label + '</option>'; }).join('') + '</select></div></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">장소명 *</label><input name="name" type="text" required value="' + esc(item.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">이동·택시 정보</label><input name="taxi" type="text" value="' + esc(item.taxi) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">상태·강조 배지</label><input name="status" type="text" value="' + esc(item.status) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">상세 설명</label><textarea name="summary" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(item.summary) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">현장 팁 & 주의사항 (한 줄에 하나씩)</label><textarea name="tips" rows="4" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc((item.tips || []).join('\n')) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표로 구분)</label><input name="kidTags" type="text" value="' + esc((item.kidTags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">구글 지도 링크 (선택)</label><input name="mapUrl" type="url" value="' + esc(item.mapUrl) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+              '<div class="flex items-center justify-end gap-2 pt-2"><button type="button" id="btnCancelEditPlace" class="px-4 py-2.5 text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장하기</button></div>' +
+            '</form>';
+          refreshIcons();
+          document.getElementById('btnCloseDetail').addEventListener('click', function () { closeModal(modal); });
+          document.getElementById('btnCancelEditPlace').addEventListener('click', function () { if (isNew) closeModal(modal); else renderView(); });
+          document.getElementById('placeEditForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            item.time = String(fd.get('time') || '').trim() || '일정';
+            item.category = String(fd.get('category') || 'sight');
+            item.name = String(fd.get('name') || '').trim();
+            item.taxi = String(fd.get('taxi') || '').trim();
+            item.status = String(fd.get('status') || '').trim();
+            item.summary = String(fd.get('summary') || '').trim();
+            item.tips = String(fd.get('tips') || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+            item.kidTags = String(fd.get('kidTags') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            item.mapUrl = String(fd.get('mapUrl') || '').trim();
+            item.updatedBy = state.currentUser;
+            item.updatedAt = nowLabel();
+            if (isNew) { day.items = day.items || []; day.items.push(item); }
+            saveData(false); renderMain(); showToast(state.currentUser + '님이 일정을 저장했습니다.'); closeModal(modal);
+          });
+        }
+        if (isNew || startEdit) renderEdit(); else renderView();
+        openModal(modal);
+      }
+
+      function openRestaurantModal(restId) {
+        const isNew = !restId;
+        const rest = isNew ? { id: 'r-' + Date.now(), area: '텐진·다이묘', name: '', menu: '', notes: '', tags: [], mapUrl: '' } : state.data.restaurants.find(function (r) { return r.id === restId; });
+        if (!rest) return;
+        const modal = document.getElementById('detailModal');
+        const box = document.getElementById('detailModalBox');
+        const mapHref = rest.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rest.name));
+        box.innerHTML =
+          '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100"><h2 class="text-base font-bold text-slate-900">' + (isNew ? '맛집 추가' : '맛집 상세·메모 수정') + '</h2><button type="button" id="btnCloseDetail" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button></div>' +
+          '<form id="restForm" class="p-5 overflow-y-auto space-y-3">' +
+            '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">권역</label><input name="area" type="text" value="' + esc(rest.area) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">대표 메뉴</label><input name="menu" type="text" value="' + esc(rest.menu) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1">식당명 *</label><input name="name" type="text" required value="' + esc(rest.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1">유아 편의 및 예약 메모</label><textarea name="notes" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(rest.notes) + '</textarea></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표 구분)</label><input name="tags" type="text" value="' + esc((rest.tags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
+            '<div class="flex items-center justify-between gap-2 pt-2">' +
+              (!isNew ? '<div class="flex items-center gap-2"><a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-blue-50 px-3 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>지도</a><button type="button" id="btnDelRest" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">삭제</button></div>' : '<div></div>') +
+              '<div class="flex items-center gap-2"><button type="button" id="btnCancelRest" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장</button></div>' +
+            '</div></form>';
+        refreshIcons();
+        document.getElementById('btnCloseDetail').addEventListener('click', function () { closeModal(modal); });
+        document.getElementById('btnCancelRest').addEventListener('click', function () { closeModal(modal); });
+        const delBtn = document.getElementById('btnDelRest');
+        if (delBtn) {
+          let confirmDel = false;
+          delBtn.addEventListener('click', function () {
+            if (!confirmDel) { confirmDel = true; delBtn.textContent = '정말 삭제?'; delBtn.classList.add('bg-red-600', 'text-white'); delBtn.classList.remove('text-red-600'); return; }
+            state.data.restaurants = state.data.restaurants.filter(function (x) { return x.id !== rest.id; });
+            saveData(false); closeModal(modal); renderMain(); showToast('맛집을 삭제했습니다.');
+          });
+        }
+        document.getElementById('restForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          rest.area = String(fd.get('area') || '').trim();
+          rest.name = String(fd.get('name') || '').trim();
+          rest.menu = String(fd.get('menu') || '').trim();
+          rest.notes = String(fd.get('notes') || '').trim();
+          rest.tags = String(fd.get('tags') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          if (isNew) state.data.restaurants.unshift(rest);
+          saveData(false); closeModal(modal); renderMain(); showToast('맛집 정보를 저장했습니다.');
+        });
+        openModal(modal);
+      }
+
+      function showAuthOverlay(isPreview) {
+        state.authPreviewMode = Boolean(isPreview);
+        const overlay = document.getElementById('authOverlay');
+        const exitBtn = document.getElementById('btnAuthExitPreview');
+        const errEl = document.getElementById('authErrorMsg');
+        errEl.classList.add('hidden');
+        if (isPreview) exitBtn.classList.remove('hidden'); else exitBtn.classList.add('hidden');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        refreshIcons();
+      }
+
+      function hideAuthOverlay() {
+        state.authPreviewMode = false;
+        const overlay = document.getElementById('authOverlay');
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      async function connectFirebase(cfg, roomId, useAuth, wifeEmail) {
+        try {
+          const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+          const fsMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+          const authMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+
+          if (state.fbUnsubscribe) { try { state.fbUnsubscribe(); } catch (e) {} state.fbUnsubscribe = null; }
+          if (state.fbAuthUnsubscribe) { try { state.fbAuthUnsubscribe(); } catch (e) {} state.fbAuthUnsubscribe = null; }
+
+          const fbApp = appMod.initializeApp(cfg, 'trip-' + Date.now());
+          const db = fsMod.getFirestore(fbApp);
+          const auth = authMod.getAuth(fbApp);
+          const docRef = fsMod.doc(db, 'trips', roomId || DEFAULT_ROOM_ID);
+
+          window.__fbSetDoc = fsMod.setDoc;
+          window.__fbSignIn = authMod.signInWithEmailAndPassword;
+          window.__fbSignOut = authMod.signOut;
+          state.fbAuth = auth;
+          state.fbDocRef = docRef;
+          state.fbConfig = { cfg: cfg, roomId: roomId || DEFAULT_ROOM_ID, useAuth: Boolean(useAuth), wifeEmail: (wifeEmail || '').trim().toLowerCase() };
+          try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(state.fbConfig)); } catch (e) {}
+
+          async function startFirestoreSync() {
+            const snap = await fsMod.getDoc(docRef);
+            if (snap.exists() && snap.data() && snap.data().payload) {
+              const remote = JSON.parse(snap.data().payload);
+              if (remote && Array.isArray(remote.days)) {
+                state.data = remote;
+                state.selectedDay = getDefaultDayId(state.data.days);
+                saveData(true);
+              }
+            } else if (state.data.days.length) {
+              await fsMod.setDoc(docRef, { payload: JSON.stringify(state.data), updatedBy: state.currentUser, updatedAt: new Date().toISOString() });
+            }
+            if (state.fbUnsubscribe) { try { state.fbUnsubscribe(); } catch (e) {} }
+            state.fbUnsubscribe = fsMod.onSnapshot(docRef, function (docSnap) {
+              if (docSnap.exists() && docSnap.data() && docSnap.data().payload) {
+                try {
+                  const remote = JSON.parse(docSnap.data().payload);
+                  if (remote && Array.isArray(remote.days)) {
+                    state.data = remote;
+                    if (!state.data.days.some(function (d) { return d.id === state.selectedDay; }) && state.selectedDay !== 'all') {
+                      state.selectedDay = getDefaultDayId(state.data.days);
+                    }
+                    saveData(true);
+                    renderMain();
+                  }
+                } catch (e) {}
+              }
+            });
+            state.syncConnected = true;
+            renderMain();
+          }
+
+          if (useAuth) {
+            state.fbAuthUnsubscribe = authMod.onAuthStateChanged(auth, function (user) {
+              if (user) {
+                state.authUserEmail = user.email || '';
+                state.currentUser = (state.fbConfig && state.fbConfig.wifeEmail && state.authUserEmail.toLowerCase() === state.fbConfig.wifeEmail) ? '와이프' : '나';
+                hideAuthOverlay();
+                startFirestoreSync().then(function () {
+                  showToast(state.currentUser + '님으로 비공개 로그인되었습니다.');
+                }).catch(function () {
+                  showToast('Firestore 권한 오류: 보안 규칙에 이메일이 등록되었는지 확인하세요.');
+                });
+              } else {
+                state.authUserEmail = null;
+                state.syncConnected = false;
+                if (state.fbUnsubscribe) { try { state.fbUnsubscribe(); } catch (e) {} state.fbUnsubscribe = null; }
+                renderHeader();
+                showAuthOverlay(false);
+              }
+            });
+            return true;
+          } else {
+            await startFirestoreSync();
+            showToast('Firebase 실시간 동기화가 연결되었습니다!');
+            return true;
+          }
+        } catch (err) {
+          state.syncConnected = false;
+          renderHeader();
+          showToast('Firebase 연결 실패: 설정 코드를 다시 확인해 주세요.');
+          return false;
+        }
+      }
+
+      function openSyncModal() {
+        const modal = document.getElementById('syncModal');
+        const box = document.getElementById('syncModalBox');
+        const savedCfgStr = state.fbConfig && state.fbConfig.cfg ? JSON.stringify(state.fbConfig.cfg, null, 2) : '';
+        const savedRoom = (state.fbConfig && state.fbConfig.roomId) || DEFAULT_ROOM_ID;
+        const savedUseAuth = state.fbConfig ? Boolean(state.fbConfig.useAuth) : true;
+        const savedWifeEmail = (state.fbConfig && state.fbConfig.wifeEmail) || '';
+
+        box.innerHTML =
+          '<div class="flex items-center justify-between px-5 py-4 border-b border-stone-100">' +
+            '<h2 class="text-base font-bold text-slate-900">부부 비공개 로그인 · 데이터 불러오기</h2>' +
+            '<button type="button" id="btnCloseSync" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+          '</div>' +
+          '<div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">' +
+            '<div class="p-3.5 rounded-2xl ' + (state.syncConnected ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-amber-50 border border-amber-200 text-amber-900') + '">' +
+              '<p class="font-bold mb-1">' + (state.syncConnected ? '비공개 실시간 동기화 중 (' + esc(state.authUserEmail || '연결됨') + ')' : 'Firebase 미연결 (로컬 저장 모드)') + '</p>' +
+              '<p class="text-xs leading-relaxed">Firebase 콘솔에서 복사한 코드 전체를 그대로 붙여넣으면 자동 인식됩니다. 로그인 후 JSON 파일을 1회 불러오면 부부 폰에 공유됩니다.</p>' +
+            '</div>' +
+            '<form id="fbSyncForm" class="space-y-2.5">' +
+              '<div class="flex items-center justify-between"><label class="text-xs font-bold text-slate-700">1. Firebase 연결 설정</label><button type="button" id="btnPreviewLock" class="text-[11px] font-semibold text-[#D96B43] hover:underline">잠금 화면 미리보기</button></div>' +
+              '<label class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 cursor-pointer"><input id="fbUseAuthInput" type="checkbox" ' + (savedUseAuth ? 'checked' : '') + ' /><span class="text-xs font-semibold text-slate-700">이메일·비밀번호 로그인 잠금 사용</span></label>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="fbRoomInput" type="text" value="' + esc(savedRoom) + '" placeholder="공유 방 이름" class="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl" /><input id="fbWifeEmailInput" type="email" value="' + esc(savedWifeEmail) + '" placeholder="와이프 이메일 (자동 구분, 선택)" class="w-full px-3 py-2 text-xs border border-stone-200 rounded-xl" /></div>' +
+              '<textarea id="fbConfigInput" rows="5" placeholder="Firebase 콘솔에서 복사한 코드 전체(const firebaseConfig = {...})를 그대로 붙여넣으세요" class="w-full px-3 py-2 font-mono text-[11px] border border-stone-200 rounded-xl">' + esc(savedCfgStr) + '</textarea>' +
+              '<div class="flex gap-2">' +
+                '<button type="submit" class="flex-1 py-2.5 bg-[#1E3A5F] text-white text-xs font-semibold rounded-xl">Firebase 연결하기</button>' +
+                (state.authUserEmail ? '<button type="button" id="btnLogoutFb" class="px-3.5 py-2.5 bg-orange-50 text-[#C2542D] text-xs font-semibold rounded-xl">로그아웃</button>' : '') +
+                (state.syncConnected || state.fbConfig ? '<button type="button" id="btnDisconnectFb" class="px-3.5 py-2.5 bg-stone-100 text-slate-700 text-xs font-semibold rounded-xl">연결 해제</button>' : '') +
+              '</div>' +
+            '</form>' +
+            '<div class="border-t border-stone-100 pt-4 space-y-2.5">' +
+              '<p class="text-xs font-bold text-slate-700">2. 여행 일정 JSON 불러오기 · 백업</p>' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<button type="button" id="btnPickJsonFile" class="py-2.5 px-3 bg-[#2D7A5B] hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl">JSON 파일 선택</button>' +
+                '<button type="button" id="btnExportJson" class="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-semibold rounded-xl">현재 일정 JSON 복사</button>' +
+              '</div>' +
+              '<div class="flex gap-2"><input id="importJsonInput" type="text" placeholder="또는 JSON 텍스트 직접 붙여넣기" class="flex-1 px-3 py-2 text-xs border border-stone-200 rounded-xl" /><button type="button" id="btnImportJson" class="px-3.5 py-2 bg-slate-800 text-white text-xs font-semibold rounded-xl">적용</button></div>' +
+            '</div>' +
+          '</div>';
+        refreshIcons();
+        document.getElementById('btnCloseSync').addEventListener('click', function () { closeModal(modal); });
+        document.getElementById('btnPreviewLock').addEventListener('click', function () { closeModal(modal); showAuthOverlay(true); });
+        document.getElementById('btnPickJsonFile').addEventListener('click', function () { document.getElementById('jsonFileInput').click(); });
+        document.getElementById('btnExportJson').addEventListener('click', function () { copyText(JSON.stringify(state.data, null, 2), '전체 일정 JSON을 복사했습니다.'); });
+        document.getElementById('btnImportJson').addEventListener('click', function () {
+          try {
+            if (applyImportedData(JSON.parse(document.getElementById('importJsonInput').value.trim()))) closeModal(modal);
+          } catch (e) { showToast('JSON 형식이 올바르지 않습니다.'); }
+        });
+
+        document.getElementById('fbSyncForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const parsed = parseFirebaseConfigInput(document.getElementById('fbConfigInput').value);
+          if (!parsed) { showToast('Firebase 설정 코드를 인식하지 못했습니다.'); return; }
+          if (!parsed.apiKey || !parsed.projectId) { showToast('apiKey 또는 projectId 값이 비어 있습니다.'); return; }
+          const room = document.getElementById('fbRoomInput').value.trim() || DEFAULT_ROOM_ID;
+          const useAuth = document.getElementById('fbUseAuthInput').checked;
+          const wifeEmail = document.getElementById('fbWifeEmailInput').value.trim();
+          connectFirebase(parsed, room, useAuth, wifeEmail).then(function (ok) { if (ok) closeModal(modal); });
+        });
+
+        const btnLogout = document.getElementById('btnLogoutFb');
+        if (btnLogout) btnLogout.addEventListener('click', function () { if (state.fbAuth && window.__fbSignOut) window.__fbSignOut(state.fbAuth).then(function () { closeModal(modal); showToast('로그아웃되었습니다.'); }); });
+
+        const btnDis = document.getElementById('btnDisconnectFb');
+        if (btnDis) btnDis.addEventListener('click', function () {
+          if (state.fbUnsubscribe) { try { state.fbUnsubscribe(); } catch (e) {} state.fbUnsubscribe = null; }
+          if (state.fbAuthUnsubscribe) { try { state.fbAuthUnsubscribe(); } catch (e) {} state.fbAuthUnsubscribe = null; }
+          state.syncConnected = false; state.authUserEmail = null; state.fbDocRef = null; state.fbAuth = null; state.fbConfig = null;
+          try { localStorage.removeItem(SYNC_CFG_KEY); } catch (e) {}
+          hideAuthOverlay(); renderHeader(); closeModal(modal); showToast('로컬 저장 모드로 전환했습니다.');
+        });
+        openModal(modal);
+      }
+
+      // File Input Handler for fukuoka_data.json
+      document.getElementById('jsonFileInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            if (applyImportedData(JSON.parse(String(reader.result || '')))) {
+              closeModal(document.getElementById('syncModal'));
+            }
+          } catch (err) {
+            showToast('JSON 파일을 읽지 못했습니다.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      // Auth Login Form
+      document.getElementById('btnAuthExitPreview').addEventListener('click', hideAuthOverlay);
+      document.getElementById('authLoginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const email = document.getElementById('authEmailInput').value.trim();
+        const pass = document.getElementById('authPassInput').value;
+        const errEl = document.getElementById('authErrorMsg');
+        errEl.classList.add('hidden');
+        if (state.authPreviewMode) { hideAuthOverlay(); showToast('잠금 화면 미리보기 완료'); return; }
+        if (!state.fbAuth || !window.__fbSignIn) { errEl.textContent = 'Firebase 연결 정보가 없습니다.'; errEl.classList.remove('hidden'); return; }
+        const btn = document.getElementById('btnAuthSubmit');
+        btn.disabled = true; btn.textContent = '로그인 확인 중...';
+        window.__fbSignIn(state.fbAuth, email, pass).then(function () {
+          document.getElementById('authPassInput').value = '';
+        }).catch(function () {
+          errEl.textContent = '이메일 또는 비밀번호가 일치하지 않습니다.';
+          errEl.classList.remove('hidden');
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = '로그인하고 일정 열기';
+        });
+      });
+
+      // Header & Tabs
+      document.getElementById('btnUserMe').addEventListener('click', function () { state.currentUser = '나'; renderHeader(); showToast('현재 작성자: 나'); });
+      document.getElementById('btnUserWife').addEventListener('click', function () { state.currentUser = '와이프'; renderHeader(); showToast('현재 작성자: 와이프'); });
+      document.getElementById('btnOpenSync').addEventListener('click', openSyncModal);
+      document.querySelectorAll('.main-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () { state.activeTab = btn.getAttribute('data-tab'); renderMain(); });
+      });
+
+      // Delegated Main Events
+      document.getElementById('mainContent').addEventListener('click', function (e) {
+        if (e.target.closest('#btnEmptyOpenSync')) { openSyncModal(); return; }
+        if (e.target.closest('#btnEmptyImportFile')) { document.getElementById('jsonFileInput').click(); return; }
+        const dayBtn = e.target.closest('[data-day]');
+        if (dayBtn) { state.selectedDay = dayBtn.getAttribute('data-day'); renderMain(); return; }
+        const jumpBtn = e.target.closest('[data-jump-day]');
+        if (jumpBtn) { state.selectedDay = jumpBtn.getAttribute('data-jump-day'); renderMain(); return; }
+        const placeCard = e.target.closest('[data-open-place]');
+        if (placeCard) { const p = placeCard.getAttribute('data-open-place').split(':'); openPlaceModal(p[0], p[1], false); return; }
+        const addPlaceBtn = e.target.closest('[data-add-place]');
+        if (addPlaceBtn) { openPlaceModal(addPlaceBtn.getAttribute('data-add-place'), null, true); return; }
+        const restAreaBtn = e.target.closest('[data-rest-area]');
+        if (restAreaBtn) { state.restaurantArea = restAreaBtn.getAttribute('data-rest-area'); renderMain(); return; }
+        const restCard = e.target.closest('[data-open-rest]');
+        if (restCard) { openRestaurantModal(restCard.getAttribute('data-open-rest')); return; }
+        if (e.target.closest('#btnAddRestaurant')) { openRestaurantModal(null); return; }
+        const toggleCheck = e.target.closest('[data-toggle-check]');
+        if (toggleCheck) {
+          const found = state.data.checklist.find(function (c) { return c.id === toggleCheck.getAttribute('data-toggle-check'); });
+          if (found) { found.done = !found.done; saveData(false); renderMain(); }
+          return;
+        }
+        const delCheck = e.target.closest('[data-del-check]');
+        if (delCheck) {
+          state.data.checklist = state.data.checklist.filter(function (c) { return c.id !== delCheck.getAttribute('data-del-check'); });
+          saveData(false); renderMain(); showToast('항목을 삭제했습니다.');
+        }
+      });
+
+      document.getElementById('mainContent').addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'restSearchInput') {
+          state.restaurantSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderMain();
+          const inp = document.getElementById('restSearchInput');
+          if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+        }
+      });
+
+      document.getElementById('mainContent').addEventListener('submit', function (e) {
+        if (e.target && e.target.id === 'addCheckForm') {
+          e.preventDefault();
+          const t = document.getElementById('newCheckTitle').value.trim();
+          const d = document.getElementById('newCheckDetail').value.trim();
+          if (!t) return;
+          state.data.checklist.push({ id: 'c-' + Date.now(), title: t, detail: d, done: false });
+          saveData(false); renderMain(); showToast('체크리스트에 추가했습니다.');
+        }
+      });
+
+      renderMain();
+      if (state.fbConfig && state.fbConfig.cfg) {
+        connectFirebase(state.fbConfig.cfg, state.fbConfig.roomId, state.fbConfig.useAuth, state.fbConfig.wifeEmail);
+      }
+    })();
+  </script>
+</body>
+</html>
