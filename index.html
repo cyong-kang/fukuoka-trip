@@ -859,7 +859,7 @@
                       (res.status !== 'none' && res.note ? '<p class="text-xs font-semibold mt-1 ' + (res.status === 'booked' ? 'text-[#2D7A5B]' : 'text-amber-800') + '">' + esc(res.note) + '</p>' : '') +
                       (item.taxi ? '<p class="text-xs text-slate-500 mt-1 flex items-center gap-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5 text-slate-400"></i>' + esc(item.taxi) + '</p>' : '') +
                       '<p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">' + esc(item.summary) + '</p>' +
-                      (item.backup && item.backup.name ? '<div class="mt-2.5 flex items-center gap-1.5 text-[11px] bg-amber-50/90 text-amber-950 border border-amber-200/80 rounded-xl px-2.5 py-1.5"><span class="font-bold text-[#C2542D] shrink-0">예비 후보</span><span class="truncate font-medium">' + esc(item.backup.name) + '</span></div>' : '') +
+                      (item.backup && item.backup.name ? '<div class="mt-2.5 flex items-center gap-1.5 text-[11px] bg-amber-50/90 text-amber-950 border border-amber-200/80 rounded-xl px-2.5 py-1.5"><span class="font-bold text-[#C2542D] shrink-0">' + (item.category === 'food' ? '예비 후보' : '실패 시 대안') + '</span><span class="truncate font-medium">' + esc(item.backup.name) + '</span></div>' : '') +
                       (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5 mt-2.5">' + item.kidTags.slice(0, 4).map(function (t) { return '<span class="text-[11px] bg-stone-100 text-slate-600 px-2 py-0.5 rounded-md">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
                     '</div>' +
                     '<div class="shrink-0 flex flex-col items-end justify-between self-stretch">' +
@@ -1323,12 +1323,12 @@
               (bk
                 ? '<div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-4 space-y-2">' +
                     '<div class="flex items-center justify-between gap-2">' +
-                      '<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#D96B43] text-white px-2.5 py-0.5 rounded-full">예비 후보 식당</span>' +
-                      '<a href="' + esc(bkMapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg hover:bg-amber-50"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>후보 지도</a>' +
+                      '<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#D96B43] text-white px-2.5 py-0.5 rounded-full">' + (item.category === 'food' ? '예비 후보 식당' : '오픈런 실패 시 대안') + '</span>' +
+                      '<a href="' + esc(bkMapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg hover:bg-amber-50"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>대안 지도</a>' +
                     '</div>' +
                     '<h4 class="text-sm sm:text-base font-bold text-slate-900">' + esc(bk.name) + '</h4>' +
                     (bk.info ? '<p class="text-xs text-slate-700 leading-relaxed">' + esc(bk.info) + '</p>' : '') +
-                    (bk.menu ? '<p class="text-xs sm:text-sm text-slate-800 bg-white/80 border border-amber-100 rounded-xl px-3 py-2 leading-relaxed"><strong class="text-[#C2542D]">추천·팁:</strong> ' + esc(bk.menu) + '</p>' : '') +
+                    (bk.menu ? '<p class="text-xs sm:text-sm text-slate-800 bg-white/80 border border-amber-100 rounded-xl px-3 py-2 leading-relaxed"><strong class="text-[#C2542D]">핵심 팁:</strong> ' + esc(bk.menu) + '</p>' : '') +
                   '</div>'
                 : '') +
               (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5">' + item.kidTags.map(function (t) { return '<span class="text-xs font-medium bg-blue-50 text-[#1E3A5F] px-2.5 py-1 rounded-lg">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
