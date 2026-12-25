@@ -218,11 +218,12 @@
         move: { label: '이동·숙소', bg: 'bg-stone-100', text: 'text-slate-700', border: 'border-stone-200', icon: 'car' }
       };
 
-      const REST_CATEGORY_ORDER = ['꼬치구이', '야키니쿠', '전골·나베', '덮밥·정식', '라멘·우동', '양식·호텔', '기타'];
+      const REST_CATEGORY_ORDER = ['꼬치구이', '야키니쿠', '전골·나베', '스시·초밥', '덮밥·정식', '라멘·우동', '양식·호텔', '기타'];
       const REST_CATEGORY_META = {
         '꼬치구이': { icon: 'flame', bg: 'bg-orange-50', text: 'text-[#C2542D]', border: 'border-orange-200' },
         '야키니쿠': { icon: 'beef', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
         '전골·나베': { icon: 'soup', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
+        '스시·초밥': { icon: 'fish', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200' },
         '덮밥·정식': { icon: 'utensils', bg: 'bg-blue-50', text: 'text-[#1E3A5F]', border: 'border-blue-200' },
         '라멘·우동': { icon: 'utensils-crossed', bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
         '양식·호텔': { icon: 'chef-hat', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
@@ -235,8 +236,9 @@
         if (/꼬치|야키토리|닭껍질|쿠시/.test(m)) return '꼬치구이';
         if (/야키니쿠|와규/.test(m)) return '야키니쿠';
         if (/모츠나베|미즈타키|나베|전골/.test(m)) return '전골·나베';
+        if (/스시|초밥/.test(m)) return '스시·초밥';
         if (/라멘|우동|소바/.test(m)) return '라멘·우동';
-        if (/양식|호텔|함박|키즈메뉴|스시/.test(m)) return '양식·호텔';
+        if (/양식|호텔|함박|키즈메뉴/.test(m)) return '양식·호텔';
         if (/덮밥|정식|장어|두부|유바|고젠/.test(m)) return '덮밥·정식';
         return '기타';
       }
@@ -895,6 +897,7 @@
                       (res.status !== 'none' && res.note ? '<p class="text-xs font-semibold mt-1 ' + (res.status === 'booked' ? 'text-[#2D7A5B]' : 'text-amber-800') + '">' + esc(res.note) + '</p>' : '') +
                       (item.taxi ? '<p class="text-xs text-slate-500 mt-1 flex items-center gap-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5 text-slate-400"></i>' + esc(item.taxi) + '</p>' : '') +
                       '<p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">' + esc((item.summary || '').split('\n')[0]) + ((item.summary || '').indexOf('\n') !== -1 ? ' <span class="text-[11px] font-semibold text-[#1E3A5F]">· 상세보기</span>' : '') + '</p>' +
+                      (item.taxiCard && item.taxiCard.jpName ? '<div class="mt-2"><button type="button" data-open-place-taxi="' + esc(day.id) + ':' + esc(item.id) + '" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#1E3A5F] hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-xl transition"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>택시 목적지 크게 보기</button></div>' : '') +
                       (item.whiskyGuide ? '<div class="mt-2"><button type="button" data-open-whisky="1" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl transition"><i data-lucide="wine" class="w-3.5 h-3.5 text-[#C2542D]"></i>위스키 엔화(¥) 시세표 보기</button></div>' : '') +
                       (item.backup && item.backup.name ? '<div class="mt-2.5 flex items-center gap-1.5 text-[11px] bg-amber-50/90 text-amber-950 border border-amber-200/80 rounded-xl px-2.5 py-1.5"><span class="font-bold text-[#C2542D] shrink-0">' + (item.category === 'food' ? '예비 후보' : '실패 시 대안') + '</span><span class="truncate font-medium">' + esc(item.backup.name) + '</span></div>' : '') +
                       (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5 mt-2.5">' + item.kidTags.slice(0, 4).map(function (t) { return '<span class="text-[11px] bg-stone-100 text-slate-600 px-2 py-0.5 rounded-md">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
@@ -1253,6 +1256,47 @@
         }, { passive: false });
       });
 
+      function openPlaceTaxiModal(dayId, itemId, returnToPlace) {
+        const day = state.data.days.find(function (d) { return d.id === dayId; });
+        const item = day && (day.items || []).find(function (i) { return i.id === itemId; });
+        if (!item || !item.taxiCard) return;
+        const tc = item.taxiCard;
+        const modal = document.getElementById('detailModal');
+        const box = document.getElementById('detailModalBox');
+        const copyTarget = [tc.jpName, tc.jpAddr].filter(Boolean).join(' ');
+        box.innerHTML =
+          '<div class="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-stone-100">' +
+            '<div class="flex items-center gap-2"><span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-[#1E3A5F] border border-blue-100"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>택시 기사님 보여주기</span></div>' +
+            '<button type="button" id="btnCloseDetail" data-close-modal="1" aria-label="닫기" class="modal-close-btn -mr-1.5 rounded-full bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+          '</div>' +
+          '<div class="modal-body p-5 sm:p-6 space-y-4">' +
+            '<div lang="ja" class="bg-[#F7F6F2] border-2 border-[#1E3A5F]/25 rounded-2xl p-5 space-y-3">' +
+              '<div class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#1E3A5F] text-white px-2.5 py-1 rounded-full">運転手さんへ</div>' +
+              '<p class="text-base sm:text-lg font-bold text-[#1E3A5F]">' + esc(tc.jpPhrase || 'こちらまでお願いします。') + '</p>' +
+              '<p class="text-xl sm:text-2xl font-extrabold text-slate-950 leading-snug break-words select-all bg-white rounded-xl p-4 border border-stone-200 shadow-sm">' + esc(tc.jpName) + '</p>' +
+              (tc.jpSub ? '<p class="text-base sm:text-lg font-bold text-[#C2542D] leading-snug">' + esc(tc.jpSub) + '</p>' : '') +
+              (tc.jpAddr ? '<p class="text-sm sm:text-base font-bold text-slate-700 leading-relaxed select-all">' + esc(tc.jpAddr) + '</p>' : '') +
+            '</div>' +
+            '<p class="text-xs text-slate-500 text-center">목적지: ' + esc(tc.title || item.name) + ' · 화면을 택시 기사님께 바로 보여주세요.</p>' +
+          '</div>' +
+          '<div class="modal-footer-safe px-4 sm:px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 flex-wrap">' +
+            '<button type="button" id="btnCopyPlaceTaxi" class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#1E3A5F] bg-white border border-stone-200 px-3.5 py-2.5 rounded-xl"><i data-lucide="copy" class="w-4 h-4"></i>일본어 주소 복사</button>' +
+            (returnToPlace
+              ? '<button type="button" id="btnBackFromTaxi" class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white rounded-xl">← 일정으로</button>'
+              : '<button type="button" data-close-modal="1" class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white rounded-xl">닫기</button>') +
+          '</div>';
+        refreshIcons();
+        syncModalViewport(modal);
+        document.getElementById('btnCopyPlaceTaxi').addEventListener('click', function () {
+          copyText(copyTarget, '일본어 목적지 주소를 복사했습니다.');
+        });
+        const backBtn = document.getElementById('btnBackFromTaxi');
+        if (backBtn) {
+          backBtn.addEventListener('click', function () { openPlaceModal(dayId, itemId, false); });
+        }
+        if (state.openModalEl !== modal) openModal(modal);
+      }
+
       function openWhiskyPriceModal(returnDayId, returnItemId) {
         const modal = document.getElementById('detailModal');
         const box = document.getElementById('detailModalBox');
@@ -1521,6 +1565,15 @@
               '<div><div class="flex items-center gap-2 flex-wrap mb-1"><h2 class="text-lg font-bold text-slate-900">' + esc(item.name) + '</h2>' + (!hideDupStatus && item.status ? '<span class="text-xs font-semibold bg-orange-50 text-[#C2542D] px-2.5 py-0.5 rounded-full border border-orange-200">' + esc(item.status) + '</span>' : '') + '</div>' + (item.taxi ? '<p class="text-xs text-slate-500 flex items-center gap-1 mt-1"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>' + esc(item.taxi) + '</p>' : '') + '</div>' +
               resBannerHTML +
               '<div class="bg-[#F7F6F2] rounded-2xl p-4"><h3 class="text-xs font-bold text-slate-500 mb-1.5">장소 설명</h3><p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">' + esc(item.summary || '설명이 없습니다.') + '</p></div>' +
+              (item.taxiCard && item.taxiCard.jpName
+                ? '<button type="button" id="btnOpenPlaceTaxi" class="w-full text-left bg-[#1E3A5F] hover:bg-slate-800 text-white rounded-2xl p-3.5 flex items-center justify-between gap-3 transition">' +
+                    '<div class="flex items-center gap-2.5 min-w-0">' +
+                      '<span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0"><i data-lucide="car-taxi-front" class="w-4 h-4"></i></span>' +
+                      '<div class="min-w-0"><p class="text-xs sm:text-sm font-bold">택시 기사님께 목적지 크게 보여주기</p><p lang="ja" class="text-[11px] text-blue-100 truncate">' + esc(item.taxiCard.jpName) + '</p></div>' +
+                    '</div>' +
+                    '<span class="shrink-0 text-xs font-bold text-blue-100 flex items-center gap-0.5">크게보기<i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></span>' +
+                  '</button>'
+                : '') +
               (item.whiskyGuide
                 ? '<button type="button" id="btnOpenWhiskyTable" class="w-full text-left bg-amber-50/90 hover:bg-amber-100/80 border border-amber-300/90 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition">' +
                     '<div class="flex items-center gap-2.5 min-w-0">' +
@@ -1569,6 +1622,8 @@
           document.getElementById('btnSwitchEditPlace').addEventListener('click', renderEdit);
           const quickResBtn = document.getElementById('btnQuickEditRes');
           if (quickResBtn) quickResBtn.addEventListener('click', renderEdit);
+          const placeTaxiBtn = document.getElementById('btnOpenPlaceTaxi');
+          if (placeTaxiBtn) placeTaxiBtn.addEventListener('click', function () { openPlaceTaxiModal(day.id, item.id, true); });
           const whiskyBtn = document.getElementById('btnOpenWhiskyTable');
           if (whiskyBtn) whiskyBtn.addEventListener('click', function () { openWhiskyPriceModal(day.id, item.id); });
           const delBtn = document.getElementById('btnAskDeletePlace');
@@ -1978,6 +2033,8 @@
         if (e.target.closest('#btnEmptyOpenSync')) { openSyncModal(); return; }
         if (e.target.closest('#btnEmptyImportFile')) { document.getElementById('jsonFileInput').click(); return; }
         if (e.target.closest('[data-open-taxi-hotel]')) { openHotelTaxiModal(false); return; }
+        const placeTaxiBtn = e.target.closest('[data-open-place-taxi]');
+        if (placeTaxiBtn) { e.stopPropagation(); const p = placeTaxiBtn.getAttribute('data-open-place-taxi').split(':'); openPlaceTaxiModal(p[0], p[1], false); return; }
         if (e.target.closest('[data-open-whisky]')) { e.stopPropagation(); openWhiskyPriceModal(null, null); return; }
         const dayBtn = e.target.closest('[data-day]');
         if (dayBtn) { state.selectedDay = dayBtn.getAttribute('data-day'); renderMain(); return; }
