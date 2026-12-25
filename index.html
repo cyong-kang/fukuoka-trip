@@ -348,6 +348,16 @@
         };
       }
 
+      function buildReserveLinkHTML(url, webLabel, telLabel, cls) {
+        const u = String(url || '').trim();
+        if (!u) return '';
+        const isTel = u.indexOf('tel:') === 0;
+        const icon = isTel ? 'phone' : 'calendar-check';
+        const label = isTel ? (telLabel || '전화 예약') : (webLabel || '예약 링크');
+        const targetAttr = isTel ? '' : ' target="_blank" rel="noopener noreferrer"';
+        return '<a href="' + esc(u) + '"' + targetAttr + ' class="' + cls + '"><i data-lucide="' + icon + '" class="w-3.5 h-3.5"></i>' + esc(label) + '</a>';
+      }
+
       function buildReservationBadgeHTML(item, compact) {
         const res = getReservationInfo(item);
         if (res.status === 'booked') {
@@ -941,6 +951,7 @@
                   '<span class="text-[11px] font-semibold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">' + esc(r.area) + '</span>' +
                   '<span class="text-xs font-medium text-slate-500">' + esc(r.menu) + '</span>' +
                   (bookedTag ? '<span class="text-[10px] font-bold bg-[#2D7A5B] text-white px-2 py-0.5 rounded-full">' + esc(bookedTag) + '</span>' : '') +
+                  (!bookedTag && r.reserveUrl ? '<span class="text-[10px] font-semibold ' + (r.reserveUrl.indexOf('tel:') === 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-[#2D7A5B] border border-emerald-200') + ' px-2 py-0.5 rounded-full">' + (r.reserveUrl.indexOf('tel:') === 0 ? '전화예약' : '예약링크') + '</span>' : '') +
                 '</div>' +
                 '<h3 class="text-sm sm:text-base font-bold text-slate-900">' + esc(r.name) + '</h3>' +
                 '<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">' + esc(r.notes) + '</p>' +
@@ -1381,7 +1392,7 @@
         if (!day) return;
         const isNew = !itemId;
         const item = isNew
-          ? { id: 'p-' + Date.now(), time: '오후', category: 'sight', name: '', taxi: '', status: '', reservationStatus: 'none', reservationTime: '', reservationNote: '', summary: '', recommendedMenus: [], tips: [], backup: null, kidTags: [], mapUrl: '', updatedBy: state.currentUser, updatedAt: nowLabel() }
+          ? { id: 'p-' + Date.now(), time: '오후', category: 'sight', name: '', taxi: '', status: '', reservationStatus: 'none', reservationTime: '', reservationNote: '', reserveUrl: '', summary: '', recommendedMenus: [], tips: [], backup: null, kidTags: [], mapUrl: '', updatedBy: state.currentUser, updatedAt: nowLabel() }
           : (day.items || []).find(function (i) { return i.id === itemId; });
         if (!item) return;
 
@@ -1438,9 +1449,12 @@
               '</div>' +
               (bk
                 ? '<div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-4 space-y-2">' +
-                    '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="flex items-center justify-between gap-2 flex-wrap">' +
                       '<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-[#D96B43] text-white px-2.5 py-0.5 rounded-full">' + (item.category === 'food' ? '예비 후보 식당' : '오픈런 실패 시 대안') + '</span>' +
-                      '<a href="' + esc(bkMapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg hover:bg-amber-50"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>대안 지도</a>' +
+                      '<div class="flex items-center gap-1.5">' +
+                        buildReserveLinkHTML(bk.reserveUrl, '예약 링크', '전화 예약', 'inline-flex items-center gap-1 text-xs font-semibold text-[#2D7A5B] bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg hover:bg-emerald-100') +
+                        '<a href="' + esc(bkMapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg hover:bg-amber-50"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>대안 지도</a>' +
+                      '</div>' +
                     '</div>' +
                     '<h4 class="text-sm sm:text-base font-bold text-slate-900">' + esc(bk.name) + '</h4>' +
                     (bk.info ? '<p class="text-xs text-slate-700 leading-relaxed">' + esc(bk.info) + '</p>' : '') +
@@ -1450,9 +1464,12 @@
               (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5">' + item.kidTags.map(function (t) { return '<span class="text-xs font-medium bg-blue-50 text-[#1E3A5F] px-2.5 py-1 rounded-lg">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
               '<div class="text-[11px] text-slate-400 pt-2 border-t border-stone-100">최근 수정: ' + esc(item.updatedBy || '-') + ' (' + esc(item.updatedAt || '-') + ')</div>' +
             '</div>' +
-            '<div class="modal-footer-safe px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">' +
-              '<a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1E3A5F] bg-white border border-stone-200 px-3.5 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-4 h-4"></i>구글 지도</a>' +
-              '<div class="flex items-center gap-2"><button type="button" id="btnAskDeletePlace" class="text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">삭제</button><button type="button" id="btnSwitchEditPlace" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white px-4 py-2.5 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i>수정하기</button></div>' +
+            '<div class="modal-footer-safe px-4 sm:px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 flex-wrap">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#1E3A5F] bg-white border border-stone-200 px-3 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-4 h-4"></i>구글 지도</a>' +
+                buildReserveLinkHTML(item.reserveUrl, '예약', '전화예약', 'inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#2D7A5B] bg-emerald-50 border border-emerald-200 px-3 py-2.5 rounded-xl') +
+              '</div>' +
+              '<div class="flex items-center gap-1.5"><button type="button" id="btnAskDeletePlace" class="text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 px-2.5 py-2.5 rounded-xl">삭제</button><button type="button" id="btnSwitchEditPlace" class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold bg-[#1E3A5F] text-white px-3.5 py-2.5 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i>수정하기</button></div>' +
             '</div>';
           refreshIcons();
           syncModalViewport(modal);
@@ -1487,6 +1504,7 @@
                     '<div><label class="block text-[11px] font-semibold text-slate-600 mb-1">예약 시간</label><input name="reservationTime" type="text" value="' + esc(res.time) + '" placeholder="예: 19:00" class="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-xl" /></div>' +
                   '</div>' +
                   '<input name="reservationNote" type="text" value="' + esc(res.note) + '" placeholder="예약 메모 (선택: 인원·좌석·확인번호 등)" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+                  '<input name="reserveUrl" type="text" value="' + esc(item.reserveUrl || '') + '" placeholder="예약 링크 (구글 예약 URL, 웹 예약, 또는 tel:+81...)" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
                 '</div>' +
                 '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">시간대</label><input name="time" type="text" value="' + esc(item.time) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">분류</label><select name="category" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl bg-white">' + Object.keys(CATEGORY_META).map(function (k) { return '<option value="' + k + '"' + (item.category === k ? ' selected' : '') + '>' + CATEGORY_META[k].label + '</option>'; }).join('') + '</select></div></div>' +
                 '<div><label class="block text-xs font-semibold text-slate-600 mb-1">장소명 *</label><input name="name" type="text" required value="' + esc(item.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
@@ -1500,6 +1518,7 @@
                   '<input name="backupInfo" type="text" value="' + esc(bk.info || '') + '" placeholder="위치 · 영업시간 · 유아편의" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
                   '<input name="backupMenu" type="text" value="' + esc(bk.menu || '') + '" placeholder="추천 메뉴 · 참고 팁" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
                   '<input name="backupMapUrl" type="url" value="' + esc(bk.mapUrl || '') + '" placeholder="예비 식당 구글 지도 링크 (선택)" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
+                  '<input name="backupReserveUrl" type="text" value="' + esc(bk.reserveUrl || '') + '" placeholder="예비 식당 예약 링크 (선택)" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl" />' +
                 '</div>' +
                 '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표로 구분)</label><input name="kidTags" type="text" value="' + esc((item.kidTags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
                 '<div><label class="block text-xs font-semibold text-slate-600 mb-1">구글 지도 링크 (선택)</label><input name="mapUrl" type="url" value="' + esc(item.mapUrl) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
@@ -1521,6 +1540,7 @@
             target.reservationStatus = String(fd.get('reservationStatus') || 'none');
             target.reservationTime = String(fd.get('reservationTime') || '').trim();
             target.reservationNote = String(fd.get('reservationNote') || '').trim();
+            target.reserveUrl = String(fd.get('reserveUrl') || '').trim();
             target.time = String(fd.get('time') || '').trim() || '일정';
             target.category = String(fd.get('category') || 'sight');
             target.name = String(fd.get('name') || '').trim();
@@ -1534,7 +1554,8 @@
               name: bkName,
               info: String(fd.get('backupInfo') || '').trim(),
               menu: String(fd.get('backupMenu') || '').trim(),
-              mapUrl: String(fd.get('backupMapUrl') || '').trim()
+              mapUrl: String(fd.get('backupMapUrl') || '').trim(),
+              reserveUrl: String(fd.get('backupReserveUrl') || '').trim()
             } : null;
             target.kidTags = String(fd.get('kidTags') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
             target.mapUrl = String(fd.get('mapUrl') || '').trim();
@@ -1563,11 +1584,12 @@
               '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">메뉴 종류</label><select name="category" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl bg-white">' + REST_CATEGORY_ORDER.map(function (c) { return '<option value="' + esc(c) + '"' + (curCat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">권역</label><input name="area" type="text" value="' + esc(rest.area) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
               '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">식당명 *</label><input name="name" type="text" required value="' + esc(rest.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">세부 메뉴</label><input name="menu" type="text" value="' + esc(rest.menu) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">유아 편의 및 예약·추천 메모</label><textarea name="notes" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(rest.notes) + '</textarea></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">예약 링크 (구글 예약 / 웹 / tel: 선택)</label><input name="reserveUrl" type="text" value="' + esc(rest.reserveUrl || '') + '" placeholder="https://... 또는 tel:+81..." class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표 구분)</label><input name="tags" type="text" value="' + esc((rest.tags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
             '</div>' +
-            '<div class="modal-footer-safe px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">' +
-              (!isNew ? '<div class="flex items-center gap-2"><a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-blue-50 px-3 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>지도</a><button type="button" id="btnDelRest" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">삭제</button></div>' : '<div></div>') +
-              '<div class="flex items-center gap-2"><button type="button" id="btnCancelRest" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장</button></div>' +
+            '<div class="modal-footer-safe px-4 sm:px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2 flex-wrap">' +
+              (!isNew ? '<div class="flex items-center gap-1.5"><a href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] bg-blue-50 px-2.5 py-2.5 rounded-xl"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>지도</a>' + buildReserveLinkHTML(rest.reserveUrl, '예약', '전화예약', 'inline-flex items-center gap-1 text-xs font-semibold text-[#2D7A5B] bg-emerald-50 border border-emerald-200 px-2.5 py-2.5 rounded-xl') + '<button type="button" id="btnDelRest" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-2.5 rounded-xl">삭제</button></div>' : '<div></div>') +
+              '<div class="flex items-center gap-1.5"><button type="button" id="btnCancelRest" class="px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100 rounded-xl">취소</button><button type="submit" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#1E3A5F] rounded-xl">저장</button></div>' +
             '</div></form>';
         refreshIcons();
         syncModalViewport(modal);
@@ -1592,6 +1614,7 @@
           target.name = String(fd.get('name') || '').trim();
           target.menu = String(fd.get('menu') || '').trim();
           target.notes = String(fd.get('notes') || '').trim();
+          target.reserveUrl = String(fd.get('reserveUrl') || '').trim();
           target.tags = String(fd.get('tags') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
           if (shouldUnshift) state.data.restaurants.unshift(target);
           saveData(false); closeModal(modal); renderMainPreserveSearch(); showToast('맛집 정보를 저장했습니다.');
