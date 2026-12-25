@@ -358,25 +358,56 @@
 
 ---
 
-## 5. 아기 동반 추천 맛집 요약 (권역별)
+## 5. 아기 동반 추천 맛집 요약 (메뉴 종류별)
 
-| 권역 | 식당명 | 대표 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+### 꼬치구이 (4곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
 | :--- | :--- | :--- | :--- |
-| 텐진·다이묘 | [우메노하나 텐진점](https://www.google.com/maps/search/?api=1&query=Umenohana+Tenjin+Fukuoka) | 두부·유바 정식 | 좌식·완전개별실·아기의자·아기이불 (Day 2 저녁 19시 예약 완료) · 추천: 두부 슈마이, 미네오카 두부, 유바 냄비 |
-| 텐진·다이묘 | [야키니쿠 쿠라모토 다이묘 본점](https://www.google.com/maps/search/?api=1&query=Yakiniku+Kuramoto+Daimyo+Fukuoka) | 야키니쿠 | 전석 호리고타츠 완전개별실 (Day 2 저녁 후보) · 추천: 규슈산 흑모 와규 특선 모둠, 갈비 |
-| 텐진·다이묘 | [하카타 하나미도리 텐진점](https://www.google.com/maps/search/?api=1&query=Hakata+Hanamidori+Tenjin) | 미즈타키 | 금연·개별실, 숙소 접근성 우수 · 추천: 뽀얀 닭육수 미즈타키 코스, 닭완자(츠쿠네) |
-| 나카스·캐널시티 | [요시즈카 우나기야](https://www.google.com/maps/search/?api=1&query=Yoshizuka+Unagiya+Fukuoka) | 장어덮밥 | 좌식·베이비랙·아기의자·기저귀교환대 (현금 전용, Day 2 점심) · 추천: 우나주(밥·장어 분리 겉바속촉), 기모스이 |
-| 나카스·캐널시티 | [오젠야 이오리 (御膳屋 菴離)](https://www.google.com/maps/search/?api=1&query=%E5%BE%A1%E8%86%B3%E5%B1%8B+%E8%8F%B4%E9%9B%A2+%E4%B8%AD%E6%B4%B2%E5%B7%9D%E7%AB%AF) | 일식 정식·고젠 | 하카타좌 B2F(호빵맨 도보 100m·지하 직결 / 요시즈카 도보 400m), 호리고타츠·개별룸·어린이정식 (Day 2 점심 후보, 11:00~14:30 LO 13:30) |
-| 나카스·캐널시티 | [야키니쿠 바쿠로 하카타점](https://www.google.com/maps/search/?api=1&query=Yakiniku+Bakuro+Hakata+Fukuoka) | 와규 야키니쿠 | 좌식·개별룸 40석, 캐널시티 도보 200m (Day 3 저녁 후보 · 빈자리 감시 중) · 추천: 특선 부위 모둠, 설로인 야키스키, 사과말이 |
-| 나카스·캐널시티 | [토리마부시 하카타 본점](https://www.google.com/maps/search/?api=1&query=%E3%81%A8%E3%82%8A%E3%81%BE%E3%81%B6%E3%81%97+%E5%8D%9A%E5%A4%9A%E6%9C%AC%E5%BA%97) | 닭구이 덮밥 | 전면금연·유아의자·유모차 OK, 캐널시티 도보 230m (Day 3 저녁 19:15 예약 완료) · 추천: 토리마부시 + 온센타마고(4단계 오차즈케) |
-| 하카타역 | [잇푸도 라멘 하카타역점](https://www.google.com/maps/search/?api=1&query=Ippudo+Hakata+Station+Fukuoka) | 돈코츠 라멘 | JR하카타시티 10F, 아기의자·어린이식기 (Day 4 점심) · 추천: 시로마루(아이 추천, 면 보통), 아카마루, 한입 교자 |
-| 하카타역 | [하카타 하나미도리 KITTE점](https://www.google.com/maps/search/?api=1&query=Hakata+Hanamidori+KITTE+Hakata) | 미즈타키 | KITTE 9F, 유모차 출입 가능·개별실 (Day 4 점심 후보) · 추천: 미즈타키 런치, 닭완자(츠쿠네) |
-| 하카타역 | [모츠나베 이치후지 하카타점](https://www.google.com/maps/search/?api=1&query=Motsunabe+Ichifuji+Hakata+Fukuoka) | 모츠나베 | 호리고타츠·완전개별룸, 하카타역 도보 380m (Day 4 저녁 후보) · 추천: 미소 모츠나베+짬뽕면, 소 볼살 조림, 말육회 |
+| 텐진·다이묘 | [야키토리노 하치베이 솔라리아 플라자점](https://www.google.com/maps/search/?api=1&query=%E7%84%BC%E3%81%A8%E3%82%8A%E3%81%AE%E5%85%AB%E5%85%B5%E8%A1%9B+%E3%82%BD%E3%83%A9%E3%83%AA%E3%82%A2%E3%83%97%E3%83%A9%E3%82%B6%E5%BA%97) | 야키토리·꼬치구이 | 솔라리아 플라자 6F(파르코 바로 옆), 전면금연·박스석·아이 동반 OK · 추천: 완두콩 꼬치튀김(엔도마메), 부타바라(삼겹살), 닭껍질, 스키야키 꼬치 (웹 예약 권장) |
+| 텐진·다이묘 | [하카타 야키토리 구우 (博多焼鳥 ぐう)](https://www.google.com/maps/search/?api=1&query=%E5%8D%9A%E5%A4%9A%E7%84%BC%E9%B3%A5+%E3%81%90%E3%81%86+%E4%BB%8A%E6%B3%89) | 닭껍질·야채말이 꼬치 | 텐진·이마이즈미 조닌바시도리, 전면금연·개별실 완비·가족 이용 많음 · 추천: 7번 구운 하카타 토리카와(닭껍질), 부타바라, 계절 야채말이 꼬치 |
+| 하카타역 | [하카타 토리카와 다이진 KITTE 하카타점](https://www.google.com/maps/search/?api=1&query=%E5%8D%9A%E5%A4%9A%E3%81%A8%E3%82%8A%E3%81%8B%E3%82%8F%E5%A4%A7%E8%87%A3+KITTE%E5%8D%9A%E5%A4%9A%E5%BA%97) | 닭껍질 꼬치 | KITTE B1F 직결, 쇼핑몰 내 전면금연·유모차 진입 수월 (※ 일반 노포 지점은 아이 불가, KITTE점만 가족 안전) · 추천: 닭껍질(소금·타레 2종), 닭날개, 부타바라 |
+| 하카타역 | [하카타 쿠시코보 후타쿠치 (博多串工房 フタクチ)](https://www.google.com/maps/search/?api=1&query=%E5%8D%9A%E5%A4%9A%E4%B8%B2%E5%B7%A5%E6%88%BF+%E3%83%95%E3%82%BF%E3%82%AF%E3%83%81) | 숯불 야키토리·야채말이 | 하카타역 도보권, 호리고타츠 완전개별실·반개별실 완비 (예약 시 금연 개별실 지정 권장) · 추천: 숯불 야키토리 모둠, 상추·치즈 야채말이 꼬치, 닭완자(츠쿠네) |
+
+### 야키니쿠 (3곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+| :--- | :--- | :--- | :--- |
 | 하카타역 | [하카타 야키니쿠 늘봄](https://www.google.com/maps/search/?api=1&query=Hakata+Yakiniku+Nurubon+Fukuoka) | 야키니쿠 | 전면금연·유아의자, 하카타역 도보 400m (Day 4 저녁 19:00 예약 완료) · 추천: 미야자키규·하카타 와규 모둠, 야키스키, 한국냉면 |
+| 나카스·캐널시티 | [야키니쿠 바쿠로 하카타점](https://www.google.com/maps/search/?api=1&query=Yakiniku+Bakuro+Hakata+Fukuoka) | 와규 야키니쿠 | 좌식·개별룸 40석, 캐널시티 도보 200m (Day 3 저녁 후보 · 빈자리 감시 중) · 추천: 특선 부위 모둠, 설로인 야키스키, 사과말이 |
+| 텐진·다이묘 | [야키니쿠 쿠라모토 다이묘 본점](https://www.google.com/maps/search/?api=1&query=Yakiniku+Kuramoto+Daimyo+Fukuoka) | 야키니쿠 | 전석 호리고타츠 완전개별실 (Day 2 저녁 후보) · 추천: 규슈산 흑모 와규 특선 모둠, 갈비 |
+
+### 전골·나베 (3곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+| :--- | :--- | :--- | :--- |
+| 하카타역 | [모츠나베 이치후지 하카타점](https://www.google.com/maps/search/?api=1&query=Motsunabe+Ichifuji+Hakata+Fukuoka) | 모츠나베 | 호리고타츠·완전개별룸, 하카타역 도보 380m (Day 4 저녁 후보) · 추천: 미소 모츠나베+짬뽕면, 소 볼살 조림, 말육회 |
+| 텐진·다이묘 | [하카타 하나미도리 텐진점](https://www.google.com/maps/search/?api=1&query=Hakata+Hanamidori+Tenjin) | 미즈타키 | 금연·개별실, 숙소 접근성 우수 · 추천: 뽀얀 닭육수 미즈타키 코스, 닭완자(츠쿠네) |
+| 하카타역 | [하카타 하나미도리 KITTE점](https://www.google.com/maps/search/?api=1&query=Hakata+Hanamidori+KITTE+Hakata) | 미즈타키 | KITTE 9F, 유모차 출입 가능·개별실 (Day 4 점심 후보) · 추천: 미즈타키 런치, 닭완자(츠쿠네) |
+
+### 덮밥·정식 (4곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+| :--- | :--- | :--- | :--- |
+| 나카스·캐널시티 | [토리마부시 하카타 본점](https://www.google.com/maps/search/?api=1&query=%E3%81%A8%E3%82%8A%E3%81%BE%E3%81%B6%E3%81%97+%E5%8D%9A%E5%A4%9A%E6%9C%AC%E5%BA%97) | 닭구이 덮밥 | 전면금연·유아의자·유모차 OK, 캐널시티 도보 230m (Day 3 저녁 19:15 예약 완료) · 추천: 토리마부시 + 온센타마고(4단계 오차즈케) |
+| 나카스·캐널시티 | [요시즈카 우나기야](https://www.google.com/maps/search/?api=1&query=Yoshizuka+Unagiya+Fukuoka) | 장어덮밥 | 좌식·베이비랙·아기의자·기저귀교환대 (현금 전용, Day 2 점심) · 추천: 우나주(밥·장어 분리 겉바속촉), 기모스이 |
+| 텐진·다이묘 | [우메노하나 텐진점](https://www.google.com/maps/search/?api=1&query=Umenohana+Tenjin+Fukuoka) | 두부·유바 정식 | 좌식·완전개별실·아기의자·아기이불 (Day 2 저녁 19시 예약 완료) · 추천: 두부 슈마이, 미네오카 두부, 유바 냄비 |
+| 나카스·캐널시티 | [오젠야 이오리 (御膳屋 菴離)](https://www.google.com/maps/search/?api=1&query=%E5%BE%A1%E8%86%B3%E5%B1%8B+%E8%8F%B4%E9%9B%A2+%E4%B8%AD%E6%B4%B2%E5%B7%9D%E7%AB%AF) | 일식 정식·고젠 | 하카타좌 B2F(호빵맨 도보 100m·지하 직결 / 요시즈카 도보 400m), 호리고타츠·개별룸·어린이정식 (Day 2 점심 후보, 11:00~14:30 LO 13:30) |
+
+### 라멘·우동 (2곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+| :--- | :--- | :--- | :--- |
+| 하카타역 | [잇푸도 라멘 하카타역점](https://www.google.com/maps/search/?api=1&query=Ippudo+Hakata+Station+Fukuoka) | 돈코츠 라멘 | JR하카타시티 10F, 아기의자·어린이식기 (Day 4 점심) · 추천: 시로마루(아이 추천, 면 보통), 아카마루, 한입 교자 |
+| 스미요시·치요 | [스케산 우동 하카타치요점](https://www.google.com/maps/search/?api=1&query=Sukesan+Udon+Hakata+Chiyo) | 우동·덮밥 | 24시간 영업·좌식·아기의자·어린이메뉴 (12/31 밤 비상 대안) · 추천: 고보텐(우엉튀김) 우동, 오뎅, 가츠동 |
+
+### 양식·호텔 (3곳)
+
+| 권역 | 식당명 | 세부 메뉴 | 유아 편의 · 추천 메뉴 · 비고 |
+| :--- | :--- | :--- | :--- |
 | 우미노나카미치 | [레스토랑 레일리 (마린월드)](https://www.google.com/maps/search/?api=1&query=Restaurant+Reilly+Marine+World+Fukuoka) | 양식·키즈메뉴 | 마린월드 B1F, 돌고래 수조 뷰·유아의자·키즈메뉴 (동절기 ~16:30/LO 15:45) · 추천: 돌핀 함박, 펭귄 우동, 카츠카레 |
 | 우미노나카미치 | [The lounge on the water](https://www.google.com/maps/search/?api=1&query=The+Luigans+Spa+and+Resort+Fukuoka) | 호텔 런치 | 더 루이간스 호텔 1F, 마린월드 도보 300m (12:00~14:00, Day 3 점심 후보) · 재입장 도장 후 이동 |
 | 모모치·타워 | [레스토랑 렌가 클럽](https://www.google.com/maps/search/?api=1&query=Renga+Club+Fukuoka+Tower) | 하카타 양식·일식 | 후쿠오카 타워 1F, 개별룸·키즈메뉴 (12/31 11~20시 / LO 19:30) · 추천: 오므라이스, 함박스테이크, 치킨남만, 고기우동 |
-| 스미요시·치요 | [스케산 우동 하카타치요점](https://www.google.com/maps/search/?api=1&query=Sukesan+Udon+Hakata+Chiyo) | 우동·덮밥 | 24시간 영업·좌식·아기의자·어린이메뉴 (12/31 밤 비상 대안) · 추천: 고보텐(우엉튀김) 우동, 오뎅, 가츠동 |
 
 ---
 

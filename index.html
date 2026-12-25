@@ -218,6 +218,29 @@
         move: { label: '이동·숙소', bg: 'bg-stone-100', text: 'text-slate-700', border: 'border-stone-200', icon: 'car' }
       };
 
+      const REST_CATEGORY_ORDER = ['꼬치구이', '야키니쿠', '전골·나베', '덮밥·정식', '라멘·우동', '양식·호텔', '기타'];
+      const REST_CATEGORY_META = {
+        '꼬치구이': { icon: 'flame', bg: 'bg-orange-50', text: 'text-[#C2542D]', border: 'border-orange-200' },
+        '야키니쿠': { icon: 'beef', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
+        '전골·나베': { icon: 'soup', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
+        '덮밥·정식': { icon: 'utensils', bg: 'bg-blue-50', text: 'text-[#1E3A5F]', border: 'border-blue-200' },
+        '라멘·우동': { icon: 'utensils-crossed', bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
+        '양식·호텔': { icon: 'chef-hat', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
+        '기타': { icon: 'store', bg: 'bg-stone-100', text: 'text-slate-700', border: 'border-stone-200' }
+      };
+
+      function getRestCategory(r) {
+        if (r && r.category && REST_CATEGORY_META[r.category]) return r.category;
+        const m = String((r && r.menu) || '') + ' ' + String((r && r.name) || '');
+        if (/꼬치|야키토리|닭껍질|쿠시/.test(m)) return '꼬치구이';
+        if (/야키니쿠|와규/.test(m)) return '야키니쿠';
+        if (/모츠나베|미즈타키|나베|전골/.test(m)) return '전골·나베';
+        if (/라멘|우동|소바/.test(m)) return '라멘·우동';
+        if (/양식|호텔|함박|키즈메뉴|스시/.test(m)) return '양식·호텔';
+        if (/덮밥|정식|장어|두부|유바|고젠/.test(m)) return '덮밥·정식';
+        return '기타';
+      }
+
       function getEmptyData() {
         return {
           meta: {
@@ -286,6 +309,7 @@
         currentUser: '나',
         activeTab: 'itinerary',
         selectedDay: getDefaultDayId(initialData.days),
+        restaurantCategory: '전체',
         restaurantArea: '전체',
         restaurantSearch: '',
         data: initialData,
@@ -885,47 +909,102 @@
       function buildRestaurantCardsHTML() {
         const q = state.restaurantSearch.trim().toLowerCase();
         const filtered = state.data.restaurants.filter(function (r) {
+          const cat = getRestCategory(r);
+          const catOk = state.restaurantCategory === '전체' || cat === state.restaurantCategory;
           const areaOk = state.restaurantArea === '전체' || r.area === state.restaurantArea;
-          const qOk = !q || r.name.toLowerCase().indexOf(q) !== -1 || (r.menu || '').toLowerCase().indexOf(q) !== -1 || (r.notes || '').toLowerCase().indexOf(q) !== -1 || (r.tags || []).some(function (t) { return t.toLowerCase().indexOf(q) !== -1; });
-          return areaOk && qOk;
+          const qOk = !q || r.name.toLowerCase().indexOf(q) !== -1 || cat.toLowerCase().indexOf(q) !== -1 || (r.menu || '').toLowerCase().indexOf(q) !== -1 || (r.notes || '').toLowerCase().indexOf(q) !== -1 || (r.tags || []).some(function (t) { return t.toLowerCase().indexOf(q) !== -1; });
+          return catOk && areaOk && qOk;
         });
 
-        return !filtered.length
-          ? '<div class="sm:col-span-2 bg-white rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-slate-500">조건에 맞는 맛집이 없습니다.</div>'
-          : filtered.map(function (r) {
-              return '<article data-open-rest="' + esc(r.id) + '" class="cursor-pointer bg-white rounded-2xl p-4 border border-stone-200/90 hover:border-[#1E3A5F]/40 hover:shadow-md transition">' +
-                '<div class="flex items-start justify-between gap-2"><div class="min-w-0">' +
-                  '<div class="flex items-center gap-1.5 mb-1"><span class="text-[11px] font-semibold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">' + esc(r.area) + '</span><span class="text-xs font-medium text-slate-500">' + esc(r.menu) + '</span></div>' +
-                  '<h3 class="text-sm sm:text-base font-bold text-slate-900">' + esc(r.name) + '</h3>' +
-                  '<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">' + esc(r.notes) + '</p>' +
-                  '<div class="flex flex-wrap gap-1 mt-2">' + (r.tags || []).map(function (t) {
-                    const cls = t.indexOf('현금') !== -1 ? 'bg-orange-50 text-[#C2542D]' : t.indexOf('예약') !== -1 ? 'bg-emerald-50 text-[#2D7A5B]' : 'bg-stone-100 text-slate-600';
-                    return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-md ' + cls + '">' + esc(t) + '</span>';
-                  }).join('') + '</div>' +
-                '</div><span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center shrink-0"><i data-lucide="chevron-right" class="w-4 h-4"></i></span></div></article>';
-            }).join('');
+        if (!filtered.length) {
+          return '<div class="bg-white rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-slate-500">조건에 맞는 맛집이 없습니다.</div>';
+        }
+
+        const groups = {};
+        filtered.forEach(function (r) {
+          const cat = getRestCategory(r);
+          if (!groups[cat]) groups[cat] = [];
+          groups[cat].push(r);
+        });
+
+        const orderedCats = REST_CATEGORY_ORDER.filter(function (c) { return groups[c] && groups[c].length; });
+        Object.keys(groups).forEach(function (c) { if (orderedCats.indexOf(c) === -1) orderedCats.push(c); });
+
+        return orderedCats.map(function (cat) {
+          const meta = REST_CATEGORY_META[cat] || REST_CATEGORY_META['기타'];
+          const list = groups[cat];
+          const cards = list.map(function (r) {
+            const bookedTag = (r.tags || []).find(function (t) { return t.indexOf('예약완료') !== -1; });
+            return '<article data-open-rest="' + esc(r.id) + '" class="cursor-pointer bg-white rounded-2xl p-4 border transition hover:shadow-md ' + (bookedTag ? 'border-emerald-300/90 ring-1 ring-emerald-200/60' : 'border-stone-200/90 hover:border-[#1E3A5F]/40') + '">' +
+              '<div class="flex items-start justify-between gap-2"><div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-1.5 flex-wrap mb-1">' +
+                  '<span class="text-[11px] font-semibold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">' + esc(r.area) + '</span>' +
+                  '<span class="text-xs font-medium text-slate-500">' + esc(r.menu) + '</span>' +
+                  (bookedTag ? '<span class="text-[10px] font-bold bg-[#2D7A5B] text-white px-2 py-0.5 rounded-full">' + esc(bookedTag) + '</span>' : '') +
+                '</div>' +
+                '<h3 class="text-sm sm:text-base font-bold text-slate-900">' + esc(r.name) + '</h3>' +
+                '<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">' + esc(r.notes) + '</p>' +
+                '<div class="flex flex-wrap gap-1 mt-2">' + (r.tags || []).filter(function (t) { return t !== bookedTag; }).map(function (t) {
+                  const cls = t.indexOf('현금') !== -1 ? 'bg-orange-50 text-[#C2542D]' : t.indexOf('예약') !== -1 ? 'bg-emerald-50 text-[#2D7A5B]' : t.indexOf('금연') !== -1 ? 'bg-sky-50 text-sky-700' : 'bg-stone-100 text-slate-600';
+                  return '<span class="text-[11px] font-medium px-2 py-0.5 rounded-md ' + cls + '">' + esc(t) + '</span>';
+                }).join('') + '</div>' +
+              '</div><span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center shrink-0"><i data-lucide="chevron-right" class="w-4 h-4"></i></span></div></article>';
+          }).join('');
+
+          return '<section class="space-y-2.5">' +
+            '<div class="flex items-center justify-between pt-1">' +
+              '<h3 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2">' +
+                '<span class="w-7 h-7 rounded-xl border flex items-center justify-center ' + meta.bg + ' ' + meta.text + ' ' + meta.border + '"><i data-lucide="' + meta.icon + '" class="w-3.5 h-3.5"></i></span>' +
+                '<span>' + esc(cat) + '</span>' +
+                '<span class="text-[11px] font-semibold text-slate-400">' + list.length + '곳</span>' +
+              '</h3>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + cards + '</div>' +
+          '</section>';
+        }).join('');
       }
 
       function buildRestaurantsHTML() {
+        const catCounts = {};
         const areaSet = ['전체'];
-        state.data.restaurants.forEach(function (r) { if (r.area && areaSet.indexOf(r.area) === -1) areaSet.push(r.area); });
+        state.data.restaurants.forEach(function (r) {
+          const cat = getRestCategory(r);
+          catCounts[cat] = (catCounts[cat] || 0) + 1;
+          if (r.area && areaSet.indexOf(r.area) === -1) areaSet.push(r.area);
+        });
+
+        const catList = ['전체'].concat(REST_CATEGORY_ORDER.filter(function (c) { return catCounts[c] > 0; }));
+        const catPills = catList.map(function (c) {
+          const active = state.restaurantCategory === c;
+          const cnt = c === '전체' ? state.data.restaurants.length : (catCounts[c] || 0);
+          const meta = REST_CATEGORY_META[c];
+          return '<button type="button" data-rest-cat="' + esc(c) + '" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold border transition ' +
+            (active ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm' : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50') + '">' +
+            (meta ? '<i data-lucide="' + meta.icon + '" class="w-3.5 h-3.5"></i>' : '') +
+            '<span>' + esc(c) + '</span>' +
+            '<span class="text-[10px] px-1.5 py-0.2 rounded-full ' + (active ? 'bg-white/20 text-white' : 'bg-stone-100 text-slate-500') + '">' + cnt + '</span>' +
+          '</button>';
+        }).join('');
 
         const areaPills = areaSet.map(function (a) {
           const active = state.restaurantArea === a;
-          return '<button type="button" data-rest-area="' + esc(a) + '" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ' + (active ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]' : 'bg-white text-slate-600 border-stone-200 hover:bg-stone-50') + '">' + esc(a) + '</button>';
+          return '<button type="button" data-rest-area="' + esc(a) + '" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ' + (active ? 'bg-slate-800 text-white border-slate-800' : 'bg-white/80 text-slate-600 border-stone-200 hover:bg-stone-50') + '">' + esc(a) + '</button>';
         }).join('');
 
         const m = state.data.meta || {};
         return (
           '<div class="flex flex-col sm:flex-row gap-2 mb-3">' +
             '<div class="relative flex-1"><i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>' +
-              '<input id="restSearchInput" type="text" value="' + esc(state.restaurantSearch) + '" placeholder="식당명, 메뉴, 좌식·개별실 검색" class="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-[#1E3A5F]" />' +
+              '<input id="restSearchInput" type="text" value="' + esc(state.restaurantSearch) + '" placeholder="식당명, 꼬치구이, 야키니쿠, 좌식·금연 검색" class="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-[#1E3A5F]" />' +
             '</div>' +
             '<button type="button" id="btnAddRestaurant" class="inline-flex items-center justify-center gap-1 text-xs font-semibold bg-[#1E3A5F] hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl transition shrink-0"><i data-lucide="plus" class="w-3.5 h-3.5"></i>맛집 추가</button>' +
           '</div>' +
-          '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">' + areaPills + '</div>' +
-          '<div id="restaurantGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + buildRestaurantCardsHTML() + '</div>' +
-          (m.foodMapUrl ? '<div class="mt-4 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3"><div class="text-xs text-emerald-900"><strong>구글 지도 저장 리스트</strong><br/>저장해 둔 맛집 리스트를 지도에서 바로 열 수 있어요.</div><a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold bg-[#2D7A5B] text-white px-3 py-2 rounded-xl">지도 열기 <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div>' : '')
+          '<div class="space-y-1.5 mb-3">' +
+            '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">' + catPills + '</div>' +
+            '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"><span class="text-[11px] font-bold text-slate-400 shrink-0 mr-0.5">권역</span>' + areaPills + '</div>' +
+          '</div>' +
+          '<div id="restaurantGrid" class="space-y-5">' + buildRestaurantCardsHTML() + '</div>' +
+          (m.foodMapUrl ? '<div class="mt-5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3"><div class="text-xs text-emerald-900"><strong>구글 지도 저장 리스트</strong><br/>저장해 둔 맛집 리스트를 지도에서 바로 열 수 있어요.</div><a href="' + esc(m.foodMapUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold bg-[#2D7A5B] text-white px-3 py-2 rounded-xl">지도 열기 <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div>' : '')
         );
       }
 
@@ -1471,8 +1550,9 @@
 
       function openRestaurantModal(restId) {
         const isNew = !restId;
-        const rest = isNew ? { id: 'r-' + Date.now(), area: '텐진·다이묘', name: '', menu: '', notes: '', tags: [], mapUrl: '' } : state.data.restaurants.find(function (r) { return r.id === restId; });
+        const rest = isNew ? { id: 'r-' + Date.now(), category: '꼬치구이', area: '텐진·다이묘', name: '', menu: '', notes: '', tags: [], mapUrl: '' } : state.data.restaurants.find(function (r) { return r.id === restId; });
         if (!rest) return;
+        const curCat = getRestCategory(rest);
         const modal = document.getElementById('detailModal');
         const box = document.getElementById('detailModalBox');
         const mapHref = rest.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rest.name));
@@ -1480,9 +1560,9 @@
           '<div class="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-stone-100"><h2 class="text-base font-bold text-slate-900">' + (isNew ? '맛집 추가' : '맛집 상세·메모 수정') + '</h2><button type="button" id="btnCloseDetail" data-close-modal="1" aria-label="닫기" class="modal-close-btn -mr-1.5 rounded-full bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>' +
           '<form id="restForm" class="modal-form">' +
             '<div class="modal-body p-5 space-y-3">' +
-              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">권역</label><input name="area" type="text" value="' + esc(rest.area) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">대표 메뉴</label><input name="menu" type="text" value="' + esc(rest.menu) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
-              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">식당명 *</label><input name="name" type="text" required value="' + esc(rest.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
-              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">유아 편의 및 예약 메모</label><textarea name="notes" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(rest.notes) + '</textarea></div>' +
+              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">메뉴 종류</label><select name="category" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl bg-white">' + REST_CATEGORY_ORDER.map(function (c) { return '<option value="' + esc(c) + '"' + (curCat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">권역</label><input name="area" type="text" value="' + esc(rest.area) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
+              '<div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold text-slate-600 mb-1">식당명 *</label><input name="name" type="text" required value="' + esc(rest.name) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">세부 메뉴</label><input name="menu" type="text" value="' + esc(rest.menu) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-600 mb-1">유아 편의 및 예약·추천 메모</label><textarea name="notes" rows="3" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">' + esc(rest.notes) + '</textarea></div>' +
               '<div><label class="block text-xs font-semibold text-slate-600 mb-1">태그 (쉼표 구분)</label><input name="tags" type="text" value="' + esc((rest.tags || []).join(', ')) + '" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl" /></div>' +
             '</div>' +
             '<div class="modal-footer-safe px-5 pt-3.5 border-t border-stone-100 bg-stone-50/70 flex items-center justify-between gap-2">' +
@@ -1507,6 +1587,7 @@
           const shouldUnshift = isNew || !target;
           if (!target) target = cloneData(rest);
           const fd = new FormData(e.target);
+          target.category = String(fd.get('category') || '').trim() || '기타';
           target.area = String(fd.get('area') || '').trim();
           target.name = String(fd.get('name') || '').trim();
           target.menu = String(fd.get('menu') || '').trim();
@@ -1785,6 +1866,8 @@
         if (placeCard) { const p = placeCard.getAttribute('data-open-place').split(':'); openPlaceModal(p[0], p[1], false); return; }
         const addPlaceBtn = e.target.closest('[data-add-place]');
         if (addPlaceBtn) { openPlaceModal(addPlaceBtn.getAttribute('data-add-place'), null, true); return; }
+        const restCatBtn = e.target.closest('[data-rest-cat]');
+        if (restCatBtn) { state.restaurantCategory = restCatBtn.getAttribute('data-rest-cat'); renderMain(); return; }
         const restAreaBtn = e.target.closest('[data-rest-area]');
         if (restAreaBtn) { state.restaurantArea = restAreaBtn.getAttribute('data-rest-area'); renderMain(); return; }
         const restCard = e.target.closest('[data-open-rest]');
