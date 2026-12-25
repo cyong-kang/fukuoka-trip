@@ -1113,9 +1113,9 @@
             '<tbody class="divide-y divide-stone-100">' +
               pt.rows.map(function (row) {
                 return '<tr class="align-top">' +
-                  '<td class="px-3 py-2.5 font-bold text-slate-900">' + esc(row[0] || '') + '</td>' +
-                  '<td class="px-3 py-2.5 font-semibold text-[#1E3A5F]">' + esc(row[1] || '') + '</td>' +
-                  '<td class="px-3 py-2.5 font-bold text-[#2D7A5B]">' + esc(row[2] || '') + '</td>' +
+                  '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-pre-line">' + esc(row[0] || '') + '</td>' +
+                  '<td class="px-3 py-2.5 font-semibold text-[#1E3A5F] whitespace-pre-line">' + esc(row[1] || '') + '</td>' +
+                  '<td class="px-3 py-2.5 font-bold text-[#2D7A5B] whitespace-pre-line">' + esc(row[2] || '') + '</td>' +
                 '</tr>';
               }).join('') +
             '</tbody>' +
@@ -1130,7 +1130,7 @@
           const isTeal = g.accent === 'teal';
           const borderCls = isTeal ? 'border-teal-200/90' : 'border-orange-200/90';
           const iconBg = isTeal ? 'bg-teal-50 text-teal-700' : 'bg-orange-50 text-[#D96B43]';
-          const iconName = g.id === 'g-whisky' ? 'wine' : (isTeal ? 'waves' : 'alert-triangle');
+          const iconName = g.icon || (g.id === 'g-whisky' ? 'wine' : (isTeal ? 'waves' : 'alert-triangle'));
           return '<section class="bg-white rounded-2xl p-5 border ' + borderCls + ' shadow-sm">' +
             '<div class="flex items-center gap-2 mb-3">' +
               '<span class="w-8 h-8 rounded-xl ' + iconBg + ' flex items-center justify-center"><i data-lucide="' + iconName + '" class="w-4 h-4"></i></span>' +
@@ -1138,6 +1138,9 @@
             '</div>' +
             (g.highlights && g.highlights.length ? '<div class="grid grid-cols-2 gap-2.5 text-xs mb-3">' + g.highlights.map(function (h) {
               return '<div class="bg-stone-50 rounded-xl p-3"><span class="text-slate-400 block mb-0.5">' + esc(h.label) + '</span><strong class="text-slate-800">' + esc(h.value) + '</strong>' + (h.sub ? '<span class="block text-[11px] text-slate-500">' + esc(h.sub) + '</span>' : '') + '</div>';
+            }).join('') + '</div>' : '') +
+            (g.links && g.links.length ? '<div class="flex flex-wrap gap-2 mb-3">' + g.links.map(function (lk) {
+              return '<a href="' + esc(lk.url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#1E3A5F] hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition shadow-sm"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>' + esc(lk.label) + '</a>';
             }).join('') + '</div>' : '') +
             (g.priceTable ? '<div class="mb-3">' + buildWhiskyPriceTableHTML(g.priceTable) + '</div>' : '') +
             '<ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc pl-4 leading-relaxed">' +
