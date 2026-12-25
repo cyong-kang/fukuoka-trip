@@ -213,6 +213,7 @@
       const CATEGORY_META = {
         sight: { label: '관광', bg: 'bg-blue-50', text: 'text-[#1E3A5F]', border: 'border-blue-100', icon: 'camera' },
         food: { label: '식사', bg: 'bg-orange-50', text: 'text-[#C2542D]', border: 'border-orange-100', icon: 'utensils' },
+        cafe: { label: '디저트·카페', bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200', icon: 'coffee' },
         shop: { label: '쇼핑', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-100', icon: 'shopping-bag' },
         onsen: { label: '온천', bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-100', icon: 'waves' },
         move: { label: '이동·숙소', bg: 'bg-stone-100', text: 'text-slate-700', border: 'border-stone-200', icon: 'car' }
@@ -904,7 +905,7 @@
                     '</div>' +
                     '<div class="shrink-0 flex flex-col items-end justify-between self-stretch">' +
                       '<span class="w-7 h-7 rounded-full bg-stone-100 text-slate-500 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></span>' +
-                      '<span class="text-[10px] text-slate-400 mt-3 text-right">' + (item.recommendedMenus && item.recommendedMenus.length ? '메뉴 ' + item.recommendedMenus.length + ' · ' : '') + '팁 ' + (item.tips ? item.tips.length : 0) + '</span>' +
+                      '<span class="text-[10px] text-slate-400 mt-3 text-right">' + (item.spots && item.spots.length ? '추천 ' + item.spots.length + '곳 · ' : (item.recommendedMenus && item.recommendedMenus.length ? '메뉴 ' + item.recommendedMenus.length + ' · ' : '')) + '팁 ' + (item.tips ? item.tips.length : 0) + '</span>' +
                     '</div>' +
                   '</div></article>';
               }).join('');
@@ -1528,6 +1529,7 @@
           const meta = CATEGORY_META[item.category] || CATEGORY_META.sight;
           const mapHref = item.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.name));
           const menus = Array.isArray(item.recommendedMenus) ? item.recommendedMenus : [];
+          const spots = Array.isArray(item.spots) ? item.spots : [];
           const bk = item.backup && item.backup.name ? item.backup : null;
           const bkMapHref = bk ? (bk.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(bk.name))) : '';
           const res = getReservationInfo(item);
@@ -1582,6 +1584,20 @@
                     '</div>' +
                     '<span class="shrink-0 text-xs font-bold text-[#C2542D] flex items-center gap-0.5">열기<i data-lucide="chevron-right" class="w-4 h-4"></i></span>' +
                   '</button>'
+                : '') +
+              (spots.length
+                ? '<div class="bg-pink-50/60 border border-pink-200/80 rounded-2xl p-4 space-y-2.5"><h3 class="text-xs font-bold text-pink-800 flex items-center gap-1.5"><i data-lucide="coffee" class="w-4 h-4"></i>동선 위 추천 디저트 · 카페 (' + spots.length + '곳)</h3><div class="space-y-2">' +
+                  spots.map(function (sp) {
+                    const spMap = sp.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sp.name));
+                    return '<div class="bg-white/95 border border-pink-100 rounded-xl p-3 space-y-1">' +
+                      '<div class="flex items-start justify-between gap-2">' +
+                        '<div class="min-w-0"><p class="text-sm font-bold text-slate-900 leading-snug">' + esc(sp.name) + '</p>' + (sp.loc ? '<p class="text-[11px] font-medium text-pink-700 mt-0.5">' + esc(sp.loc) + '</p>' : '') + '</div>' +
+                        '<a href="' + esc(spMap) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E3A5F] bg-stone-50 hover:bg-blue-50 border border-stone-200 px-2.5 py-1 rounded-lg"><i data-lucide="map-pin" class="w-3 h-3"></i>지도</a>' +
+                      '</div>' +
+                      (sp.menu ? '<p class="text-xs text-slate-700 leading-relaxed">' + esc(sp.menu) + '</p>' : '') +
+                    '</div>';
+                  }).join('') +
+                  '</div></div>'
                 : '') +
               (menus.length
                 ? '<div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-4"><h3 class="text-xs font-bold text-[#C2542D] mb-2 flex items-center gap-1.5"><i data-lucide="utensils" class="w-4 h-4"></i>주력 · 추천 메뉴</h3><ul class="space-y-2">' +
