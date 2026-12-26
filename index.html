@@ -900,6 +900,7 @@
                       '<p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">' + esc((item.summary || '').split('\n')[0]) + ((item.summary || '').indexOf('\n') !== -1 ? ' <span class="text-[11px] font-semibold text-[#1E3A5F]">· 상세보기</span>' : '') + '</p>' +
                       (item.taxiCard && item.taxiCard.jpName ? '<div class="mt-2"><button type="button" data-open-place-taxi="' + esc(day.id) + ':' + esc(item.id) + '" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#1E3A5F] hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-xl transition"><i data-lucide="car-taxi-front" class="w-3.5 h-3.5"></i>택시 목적지 크게 보기</button></div>' : '') +
                       (item.whiskyGuide ? '<div class="mt-2"><button type="button" data-open-whisky="1" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl transition"><i data-lucide="wine" class="w-3.5 h-3.5 text-[#C2542D]"></i>위스키 엔화(¥) 시세표 보기</button></div>' : '') +
+                      (item.couponUrl ? '<div class="mt-2"><a href="' + esc(item.couponUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-[#2D7A5B] border border-emerald-300 px-2.5 py-1.5 rounded-xl transition"><i data-lucide="ticket-percent" class="w-3.5 h-3.5"></i>' + esc(item.couponLabel || '할인 쿠폰 열기') + '</a></div>' : '') +
                       (item.backup && item.backup.name ? '<div class="mt-2.5 flex items-center gap-1.5 text-[11px] bg-amber-50/90 text-amber-950 border border-amber-200/80 rounded-xl px-2.5 py-1.5"><span class="font-bold text-[#C2542D] shrink-0">' + (item.category === 'food' ? '예비 후보' : '실패 시 대안') + '</span><span class="truncate font-medium">' + esc(item.backup.name) + '</span></div>' : '') +
                       (item.kidTags && item.kidTags.length ? '<div class="flex flex-wrap gap-1.5 mt-2.5">' + item.kidTags.slice(0, 4).map(function (t) { return '<span class="text-[11px] bg-stone-100 text-slate-600 px-2 py-0.5 rounded-md">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
                     '</div>' +
@@ -1676,6 +1677,18 @@
                     '</div>' +
                     '<span class="shrink-0 text-xs font-bold text-[#C2542D] flex items-center gap-0.5">열기<i data-lucide="chevron-right" class="w-4 h-4"></i></span>' +
                   '</button>'
+                : '') +
+              (item.couponUrl
+                ? '<div class="bg-emerald-50/90 border border-emerald-200/90 rounded-2xl p-3.5 flex flex-col gap-2">' +
+                    '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                      '<div class="flex items-center gap-2 min-w-0">' +
+                        '<span class="w-8 h-8 rounded-xl bg-white border border-emerald-200 text-[#2D7A5B] flex items-center justify-center shrink-0"><i data-lucide="ticket-percent" class="w-4 h-4"></i></span>' +
+                        '<div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-emerald-950">' + esc(item.couponLabel || '할인 쿠폰') + '</p>' + (item.couponNote ? '<p class="text-[11px] text-emerald-800">' + esc(item.couponNote) + '</p>' : '') + '</div>' +
+                      '</div>' +
+                      '<a href="' + esc(item.couponUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-bold bg-[#2D7A5B] hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>쿠폰 열기</a>' +
+                    '</div>' +
+                    (item.couponBackupUrl ? '<a href="' + esc(item.couponBackupUrl) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-800 underline underline-offset-2 self-start">안 열릴 때: 이온 규슈 한국어 쿠폰 안내 페이지 열기</a>' : '') +
+                  '</div>'
                 : '') +
               (spots.length
                 ? '<div class="bg-pink-50/60 border border-pink-200/80 rounded-2xl p-4 space-y-2.5"><h3 class="text-xs font-bold text-pink-800 flex items-center gap-1.5"><i data-lucide="coffee" class="w-4 h-4"></i>동선 위 추천 디저트 · 카페 (' + spots.length + '곳)</h3><div class="space-y-2">' +
